@@ -1,0 +1,29 @@
+# Dipendenze e build
+node_modules/
+dist/
+build/
+lib/
+.vite/
+coverage/
+
+# Firebase
+.firebase/
+*-debug.log
+firebase-debug.*.log
+ui-debug.log
+emulator-data/
+.runtimeconfig.json
+
+# Segreti: non vanno mai nel repository
+.env
+.env.*
+!.env.example
+*.key
+service-account*.json
+*-adminsdk-*.json
+
+# Editor / OS
+.DS_Store
+.idea/
+*.swp
+.claude/settings.local.json

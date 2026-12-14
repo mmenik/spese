@@ -1,0 +1,68 @@
+{
+  "name": "spese (Firebase PWA)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": {
+      "NODE_VERSION": "24",
+      "FIREBASE_TOOLS_VERSION": "latest"
+    }
+  },
+  "remoteUser": "node",
+
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+
+  "mounts": [
+    "source=spese-firebase-config,target=/home/node/.config,type=volume",
+    "source=spese-firebase-cache,target=/home/node/.cache/firebase,type=volume",
+    "source=spese-claude-config,target=/home/node/.claude,type=volume"
+  ],
+
+  "containerEnv": {
+    "TZ": "Europe/Rome"
+  },
+
+  "forwardPorts": [5173, 4173, 4000, 4400, 4500, 5000, 5001, 8080, 9099, 9150, 9199, 9005],
+  "portsAttributes": {
+    "5173": { "label": "Dev server (Vite)", "onAutoForward": "notify" },
+    "4173": { "label": "Preview build (Vite)", "onAutoForward": "silent" },
+    "4000": { "label": "Firebase Emulator UI", "onAutoForward": "openBrowser" },
+    "4400": { "label": "Emulator Hub", "onAutoForward": "silent" },
+    "4500": { "label": "Emulator logging", "onAutoForward": "silent" },
+    "5000": { "label": "Hosting emulator", "onAutoForward": "notify" },
+    "5001": { "label": "Functions emulator", "onAutoForward": "silent" },
+    "8080": { "label": "Firestore emulator", "onAutoForward": "silent" },
+    "9099": { "label": "Auth emulator", "onAutoForward": "silent" },
+    "9150": { "label": "Firestore WebSocket", "onAutoForward": "silent" },
+    "9199": { "label": "Storage emulator", "onAutoForward": "silent" },
+    "9005": { "label": "firebase login callback", "onAutoForward": "silent" }
+  },
+
+  "postCreateCommand": "sudo chown -R node:node /home/node/.config /home/node/.cache/firebase /home/node/.claude && node --version && firebase --version && java -version",
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "toba.vsfire",
+        "GitHub.vscode-pull-request-github",
+        "eamodio.gitlens",
+        "EditorConfig.EditorConfig",
+        "anthropic.claude-code"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.codeActionsOnSave": {
+          "source.fixAll.eslint": "explicit"
+        },
+        "eslint.useFlatConfig": true,
+        "files.eol": "\n",
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}
