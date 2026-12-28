@@ -1,5 +1,17 @@
-import { datiCategoriaSchema, type Categoria, type DatiCategoria } from '@spese/shared';
-import { orderBy, query, type Firestore, type Unsubscribe } from 'firebase/firestore';
+import {
+  CATEGORIE_INIZIALI,
+  datiCategoriaSchema,
+  type Categoria,
+  type DatiCategoria,
+} from '@spese/shared';
+import {
+  doc,
+  orderBy,
+  query,
+  writeBatch,
+  type Firestore,
+  type Unsubscribe,
+} from 'firebase/firestore';
 import { inCategoria } from './converter';
 import { osserva, type Istantanea, type Osservatore } from './osserva';
 import { crea, modifica, percorso, type Scrittura } from './scrittura';
@@ -25,3 +37,28 @@ export const modificaCategoria = (
   categoriaId: string,
   dati: DatiCategoria,
 ): Scrittura => modifica(db, famigliaId, 'categorie', categoriaId, datiCategoriaSchema.parse(dati));
+
+/**
+ * Scrive le categorie di partenza, con id fissi. Sovrascrive quelle con lo stesso id:
+ * usarla solo se il server conferma che la famiglia non ne ha.
+ */
+export function creaCategorieIniziali(db: Firestore, famigliaId: string): Promise<void> {
+  const gruppo = writeBatch(db);
+  for (const { id, ...dati } of CATEGORIE_INIZIALI) {
+    gruppo.set(doc(percorso(db, famigliaId, 'categorie'), id), dati);
+  }
+  return gruppo.commit();
+}
+
+/** Aggiorna insieme l'ordine di più categorie (vedi `spostaCategoria`). */
+export function salvaOrdineCategorie(
+  db: Firestore,
+  famigliaId: string,
+  modifiche: readonly Pick<Categoria, 'id' | 'ordine'>[],
+): Promise<void> {
+  const gruppo = writeBatch(db);
+  for (const { id, ordine } of modifiche) {
+    gruppo.update(doc(percorso(db, famigliaId, 'categorie'), id), { ordine });
+  }
+  return gruppo.commit();
+}

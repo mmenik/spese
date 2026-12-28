@@ -4,12 +4,11 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 1. Stato (28-12-2026)
 
-- **Fase 1 (Scheletro)**: completa e committata.
-- **Fase 2 (Modello dati)**: **tutti i 5 punti fatti, in attesa della revisione di Mirko.**
-- Punti 1-4 committati; **punto 5 da committare**.
-- **Punto 5, `npm run seed`**: con gli emulatori avviati, cancella i loro dati e carica due account (`uno@example.com`, `due@example.com`), la famiglia, le categorie, 13 spese e 1 pareggio. Eseguito due volte di fila; accesso con un account del seed provato in un Chromium headless.
-- Passano `lint`, `typecheck`, `test` (77), `format:check`, `build` e `test:rules` (115).
-- Login Google **non provato** con il progetto reale. `packages/ocr` è vuoto.
+- **Fasi 1 e 2**: complete e committate.
+- **Fase 3**: avviata. Fatta la **pagina delle categorie** nella web app (anticipata dalla fase 5), **da committare**.
+- La pagina è provata con un Chromium headless sugli emulatori (categorie iniziali, creazione, modifica, ordine, disattivazione, ricaricamento).
+- Passano `lint`, `typecheck`, `test` (80), `format:check`, `build` e `test:rules` (116).
+- Login e categorie **non provati** con il progetto reale. `packages/ocr` è vuoto.
 
 ## 2. Decisioni prese
 
@@ -20,7 +19,7 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 - **Ripartizione 50/50** confermata; **nessuno storico** da importare dall'Excel.
 - **Modifica ed eliminazione solo dalla web app**, che è lo strumento di gestione. Le regole non distinguono telefono e browser: le permettono a entrambi i membri, e l'app mobile non mostra quei comandi.
 - **Eliminazione definitiva**, senza cestino: proposta nel piano, Mirko non ha obiettato.
-- **Categorie non eliminabili** dal client, solo disattivabili (`attiva: false`): scelta di Claude nelle regole, da confermare con Mirko.
+- **Categorie non eliminabili** dal client, solo disattivabili (`attiva: false`): confermato da Mirko.
 - **Emulatori per impostazione predefinita**: il progetto reale si usa solo con `VITE_USE_EMULATORS=false` esplicito, per non toccarlo per errore.
 - **Scritture non bloccanti**: le funzioni di `packages/firebase` restituiscono `{ id, conferma }`. `conferma` offline resta in sospeso: l'interfaccia non la attende, ma ne gestisce il rifiuto.
 - **Documento non valido = errore**, non viene saltato: un elenco incompleto darebbe un saldo sbagliato senza avvisare.
@@ -45,11 +44,11 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 3. Punti aperti
 
-1. **Revisione della fase 2** (Mirko). La fase 3 (inserimento manuale mobile) si avvia solo quando Mirko lo chiede, proponendo prima un piano.
-2. **Commit** (lo fa Mirko): file della sezione 4. Messaggio proposto: `<feat>: Aggiungi dati di esempio per gli emulatori`.
+1. **Fase 3, resto**: login nativo, modulo di inserimento mobile, salvataggio offline, primo APK. Proporre il piano e aspettare l'ok di Mirko. Prima dell'APK va confermato l'`appId`.
+2. **Commit** (lo fa Mirko): file della sezione 4. Messaggio proposto: `<feat>: Aggiungi gestione delle categorie nella web app`.
 3. **Controllo visivo** (lo fa Mirko): `npm run dev:web` (5173) e `npm run dev:mobile` (4173). Verifica anche l'override npm e il routing Ionic, finora provati solo in build.
 4. **`.env.local` nella radice** (lo crea Mirko; Claude non può accedere ai file `.env`): Mirko ha la configurazione web del progetto `ng-spese` e i nomi sono in `.env.example`. Non risulta confermato che il file sia stato creato. `VITE_USE_EMULATORS` resta `true`. Serve solo per il progetto reale: senza file le app vanno sugli emulatori.
-5. **Categorie della famiglia reale**: vanno create prima della fase 3, altrimenti il modulo mobile non ha categorie. Il seed del punto 5 vale solo per gli emulatori: decidere con Mirko come crearle.
+5. **Categorie della famiglia reale**: si creano dalla pagina con "Crea le categorie iniziali". Servono la configurazione del punto 4 con `VITE_USE_EMULATORS=false`, le regole pubblicate su `ng-spese` (solo su richiesta esplicita di Mirko) e la famiglia creata dalla console.
 6. **`appId` Capacitor** `it.spese.app` è un segnaposto: da confermare prima del primo APK (fase 3).
 7. **Bundle mobile** oltre 500 kB (quasi tutto Ionic): solo un avviso, code splitting se serve in fase 3.
 8. **Hosting**: sezione minima in `firebase.json`, da rifinire in fase 5.
@@ -61,11 +60,12 @@ La console Firebase di `ng-spese` è già a posto, confermato da Mirko: piano Sp
 
 ## 4. File toccati
 
-Punto 5, da committare:
+Pagina delle categorie, da committare:
 
-- `scripts/` (nuova): `seed.js`, `seed.ts`, `dati-esempio.ts` e il suo test.
-- `package.json` (comando `seed`), `vitest.config.ts`, `tsconfig.json`, `eslint.config.js`.
-- `README.md`, `CLAUDE.md`, `HANDOFF.md`.
+- `packages/shared/src/categorie.ts` e `categorie.test.ts`.
+- `packages/firebase/src/categorie.ts`; `tests/rules/accesso-dati.test.ts`.
+- `apps/web/src/components/` (`Categorie.tsx`, `DialogoCategoria.tsx`, `Home.tsx`), `apps/web/src/hooks/useCategorie.ts`.
+- `scripts/seed.ts`, `CLAUDE.md`, `HANDOFF.md`.
 
 ## 5. Comandi utili
 
@@ -76,3 +76,4 @@ Punto 5, da committare:
 - L'hook `blocca-git.sh` permette solo `git status`, `diff`, `log`, `show`, `blame`, `clone`, `fetch` e `pull` (solo fast-forward). Blocca anche i comandi Bash che nominano `.env` o `.npmrc`.
 - Per aggiornare questo file prima di `/clear`: `/regole-mirko:handoff`. Per scrivere documenti usare Write, non Bash.
 - Non lanciare i test delle regole contro emulatori avviati con il seed: `firestore.test.ts` usa `demo-spese` e sostituisce i dati.
+- Vite nel container può non rilevare le modifiche ai file: se la pagina non cambia, riavviare il dev server.

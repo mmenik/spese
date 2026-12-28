@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { creaPareggio, creaSpesa } from '@spese/firebase';
+import { creaCategorieIniziali, creaPareggio, creaSpesa } from '@spese/firebase';
 import { CATEGORIE_INIZIALI, dataDiCalendario } from '@spese/shared';
 import { doc, setDoc, type Firestore } from 'firebase/firestore';
 import { datiDiEsempio, NOME_FAMIGLIA, PERSONE } from './dati-esempio';
@@ -70,10 +70,7 @@ try {
   // La libreria di test dichiara il vecchio tipo `compat`, ma l'istanza funziona con l'SDK modulare.
   const db = ambiente.authenticatedContext(uid.uno).firestore() as unknown as Firestore;
 
-  // Id fissi per le categorie, quindi non `creaCategoria`.
-  for (const { id, ...categoria } of CATEGORIE_INIZIALI) {
-    await setDoc(doc(db, 'famiglie/esempio/categorie', id), categoria);
-  }
+  await creaCategorieIniziali(db, 'esempio');
 
   const { spese, pareggi } = datiDiEsempio(uid, dataDiCalendario());
   for (const spesa of spese) await creaSpesa(db, 'esempio', uid.uno, spesa).conferma;

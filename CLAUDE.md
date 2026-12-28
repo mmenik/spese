@@ -18,7 +18,7 @@ App per la gestione delle spese di una coppia (due utenti, telefoni Android). So
 - Si salvano **solo i dati estratti e convalidati, mai le immagini**. La foto serve all'OCR e al riepilogo, poi va eliminata.
 - Archiviazione dei documenti e codice lato server sono rimandati a una parte successiva, che deciderà l'utente. Non predisporre codice, campi o cartelle per quel momento.
 
-Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app segnaposto (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, il pacchetto `firebase` con inizializzazione, converter, accesso ai dati e login Google via popup (usato dalla web app), il pacchetto `ocr` vuoto, la configurazione Firebase, le regole Firestore con i relativi test e i dati di esempio per gli emulatori. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
+Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app segnaposto (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, il pacchetto `firebase` con inizializzazione, converter, accesso ai dati e login Google via popup (usato dalla web app), la gestione delle categorie nella web app, il pacchetto `ocr` vuoto, la configurazione Firebase, le regole Firestore con i relativi test e i dati di esempio per gli emulatori. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
 
 ## Regole di dominio
 
@@ -165,7 +165,7 @@ Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un 
 
 1. **Scheletro**: workspaces, configurazione TypeScript/ESLint/Prettier/Vitest, app mobile e web che si avviano, `firebase.json` con emulatori, regole che negano tutto, `.env.example`, comandi sopra. Aggiungi a `.gitignore` `google-services.json`, `*.jks` e `*.keystore`. Allinea il README, che parla ancora di PWA, Storage e Cloud Functions. *Fatto quando*: tutti i comandi passano e le due app si aprono nel browser.
 2. **Modello dati**: tipi e schemi Zod, calcolo del saldo, converter, login Google, regole Firestore, dati di esempio per gli emulatori. *Fatto quando*: test di saldo e regole passano.
-3. **Inserimento manuale** (mobile): login, modulo, salvataggio offline, primo APK. *Fatto quando*: una spesa inserita in modalità aereo si sincronizza al ritorno della rete, verificato dall'utente sul telefono.
+3. **Inserimento manuale** (mobile): prima la pagina delle categorie nella web app (anticipata dalla fase 5), perché il modulo ne ha bisogno; poi login, modulo, salvataggio offline, primo APK. *Fatto quando*: una spesa inserita in modalità aereo si sincronizza al ritorno della rete, verificato dall'utente sul telefono.
 4. **Scansione** (mobile): fotocamera e galleria, OCR locale, riepilogo con campi incerti evidenziati, convalida, salvataggio dei soli dati ed eliminazione della foto. *Fatto quando*: il flusso completo funziona sul telefono, anche offline, e non restano immagini salvate dall'app.
 5. **Web app**: elenco con filtri, modifica ed eliminazione, categorie, saldo e pareggi, grafici per mese, categoria e persona, export CSV, configurazione di Hosting. *Fatto quando*: tutte le funzioni sono utilizzabili sugli emulatori e il deploy è pronto da confermare.
 
@@ -175,6 +175,7 @@ Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un 
 - Ripartizione predefinita 50/50 confermata.
 - Nessuna importazione dello storico dall'Excel.
 - Modifica ed eliminazione delle spese solo dalla web app; l'app mobile inserisce soltanto.
+- Le categorie non si eliminano, si disattivano.
 
 ## Cosa non fare
 

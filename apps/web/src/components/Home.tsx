@@ -2,6 +2,7 @@ import { esci, type Utente } from '@spese/firebase';
 import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import { auth } from '../firebase';
 import { useFamiglia } from '../hooks/useFamiglia';
+import { Categorie } from './Categorie';
 
 export function Home({ utente }: { utente: Utente }) {
   const { famiglia, errore } = useFamiglia(utente.uid);
@@ -18,7 +19,12 @@ export function Home({ utente }: { utente: Utente }) {
           questo identificativo: <code>{utente.uid}</code>
         </Alert>
       )}
-      {famiglia && <Typography>Famiglia: {famiglia.nome}</Typography>}
+      {famiglia && (
+        <>
+          <Typography>Famiglia: {famiglia.nome}</Typography>
+          <Categorie famigliaId={famiglia.id} />
+        </>
+      )}
 
       <Button variant="outlined" onClick={() => void esci(auth)}>
         Esci

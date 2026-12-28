@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import {
   creaCategoria,
+  creaCategorieIniziali,
   creaPareggio,
   creaSpesa,
   eliminaPareggio,
@@ -13,6 +14,7 @@ import {
   osservaPareggi,
   osservaSpese,
   osservaSpesePersonali,
+  salvaOrdineCategorie,
   type Istantanea,
   type Osservatore,
 } from '@spese/firebase';
@@ -203,6 +205,26 @@ it('gestisce le categorie, in ordine', async () => {
       ['Casa', false],
     ]),
   );
+});
+
+it('crea le categorie iniziali e ne cambia l’ordine', async () => {
+  const db = come('anna');
+  const vista = ascolta<Istantanea<Categoria>>((o) => osservaCategorie(db, 'f1', o));
+
+  await creaCategorieIniziali(db, 'f1');
+  await attendi(() => expect(vista.ultimo?.elementi).toHaveLength(11));
+
+  await salvaOrdineCategorie(db, 'f1', [
+    { id: 'casa', ordine: 0 },
+    { id: 'spesa-alimentare', ordine: 1 },
+  ]);
+  await attendi(() =>
+    expect(vista.ultimo?.elementi.slice(0, 2).map((c) => c.id)).toEqual([
+      'casa',
+      'spesa-alimentare',
+    ]),
+  );
+  await assertFails(creaCategorieIniziali(come('carlo'), 'f1'));
 });
 
 it('rifiuta dati non validi prima di scrivere', () => {
