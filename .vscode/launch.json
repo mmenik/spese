@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Web app",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/apps/web",
+      "preLaunchTask": "web: avvia"
+    },
+    {
+      "name": "App mobile (browser)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:4173",
+      "webRoot": "${workspaceFolder}/apps/mobile",
+      "preLaunchTask": "mobile: avvia"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Web + mobile",
+      "configurations": ["Web app", "App mobile (browser)"]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "web: avvia",
+      "type": "npm",
+      "script": "dev:web",
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated",
+        "group": "dev"
+      },
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "VITE",
+          "endsPattern": "ready in"
+        }
+      }
+    },
+    {
+      "label": "mobile: avvia",
+      "type": "npm",
+      "script": "dev:mobile",
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated",
+        "group": "dev"
+      },
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "VITE",
+          "endsPattern": "ready in"
+        }
+      }
+    },
+    {
+      "label": "web + mobile: avvia",
+      "dependsOn": ["web: avvia", "mobile: avvia"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    }
+  ]
+}
