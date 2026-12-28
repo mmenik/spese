@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { db } from '../firebase';
 import { useCategorie } from '../hooks/useCategorie';
 import { ModuloSpesa } from './ModuloSpesa';
+import { SpeseDaSincronizzare } from './SpeseDaSincronizzare';
 
 export function InserimentoSpesa({ uid, famiglia }: { uid: string; famiglia: Famiglia }) {
   const { categorie, errore } = useCategorie(famiglia.id);
@@ -53,6 +54,7 @@ export function InserimentoSpesa({ uid, famiglia }: { uid: string; famiglia: Fam
         origine="manuale"
         onSalva={salva}
       />
+      <SpeseDaSincronizzare famigliaId={famiglia.id} />
       <IonToast
         isOpen={salvata !== null}
         message={salvata ?? ''}

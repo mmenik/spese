@@ -4,12 +4,12 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 1. Stato (28-12-2026)
 
-- **Fasi 1 e 2**: complete e committate. **Fase 3** in corso: fatti categorie (web), login Google nativo (mobile) e modulo di inserimento manuale (mobile, da committare). Manca lo stato "da sincronizzare".
+- **Fasi 1 e 2**: complete e committate. **Fase 3**: codice completo (categorie web, login nativo, modulo di inserimento, salvataggio offline); mancano primo APK e verifica sul telefono. Controllare con `git log` cosa è già committato.
 - Login web sugli emulatori **confermato da Mirko** (Firestore sulla 8180).
-- Modulo provato in Chromium sugli emulatori: errori dei campi, salvataggio con quota modificata, modulo svuotato. **Non provato** offline né su telefono.
+- Modulo e salvataggio offline provati in Chromium sugli emulatori (rete verso Firestore bloccata: salvataggio, riavvio, sincronizzazione, nuovo riavvio). **Non provati** su telefono né in modalità aereo.
 - Login nativo **non provato** su telefono; le modifiche Gradle non sono mai state compilate.
 - Passano `typecheck`, `lint`, `test` (114), `build`. `test:rules` non rilanciato: regole e schemi invariati.
-- Da committare, messaggio proposto: `<feat>: Aggiungi l'inserimento manuale delle spese nell'app mobile`.
+- Da committare, messaggio proposto: `<feat>: Aggiungi il salvataggio offline con le spese da sincronizzare`.
 - Niente è stato provato con il progetto reale. `packages/ocr` è vuoto.
 
 ## 2. Decisioni prese
@@ -34,7 +34,8 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 - **Ordine approvato da Mirko**: login nativo (fatto), modulo di inserimento, salvataggio offline, primo APK, chiusura della fase.
 - **`appId` `it.spese.app` confermato** da Mirko: non è più un segnaposto.
 - **Login**: su Android il plugin `@capacitor-firebase/authentication` dà l'`idToken` all'SDK JS (`apps/mobile/src/accesso.ts`); nel browser resta il popup. Serve `rgcfaIncludeGoogle = true` in `variables.gradle`, altrimenti le librerie Google non entrano nell'app.
-- **Modulo**: la logica è in `shared/modulo-spesa.ts` (riusabile per scansione e modifica web); il componente è `ModuloSpesa`. La fonte non ha un valore predefinito (cambia il saldo; scelta di Claude, da confermare). "Io" / "L'altra persona" perché la famiglia non ha i nomi.
+- **Modulo**: la logica è in `shared/modulo-spesa.ts` (riusabile per scansione e modifica web); il componente è `ModuloSpesa`. La fonte **non ha preselezione**: Mirko vuole una scelta consapevole. "Io" / "L'altra persona" perché la famiglia non ha i nomi.
+- **Da sincronizzare**: `osservaSpeseDaSincronizzare` ascolta solo la cache (nessuna lettura) e usa `waitForPendingWrites`; senza, le scritture confermate resterebbero segnate in sospeso. Limite: un rifiuto del server dopo il riavvio dell'app fa sparire la voce senza messaggio.
 - **Hook React duplicati**: `useUtente`, `useFamiglia` e `firebase.ts` del mobile sono copie di quelli web, per non legare `packages/firebase` a React.
 - **Sul telefono si prova con il progetto reale**: gli emulatori su `localhost` non sono raggiungibili dal dispositivo.
 - **Pagina delle categorie anticipata** dalla fase 5; sta nella schermata principale web, senza router. "Crea le categorie iniziali" è attivo solo se il server conferma l'elenco vuoto.
@@ -55,8 +56,8 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 3. Punti aperti
 
-1. **Revisione del modulo** (Mirko), in particolare la fonte senza valore predefinito.
-2. **Salvataggio offline**, prossimo passo: stato "da sincronizzare" finché `conferma` non si risolve. Il rifiuto è già mostrato da `InserimentoSpesa`.
+1. **Primo APK e prova sul telefono** (Mirko), prossimo passo: vedi punto 4.
+2. **Revisione** di Mirko del salvataggio offline.
 3. **Vite nel container**: il dev server può servire codice vecchio; riavviarlo dopo le modifiche.
 4. **Prova del login sul telefono e primo APK** (Mirko; si può fare anche subito, passi in `README.md`, "Login Google su Android"): `VITE_USE_EMULATORS=false`, app Android con SHA-1 nella console, `google-services.json` in `apps/mobile/android/app/`, `android:sync`, build da Android Studio.
 5. **Chiusura fase 3**: aggiornare `CLAUDE.md`; Mirko verifica che una spesa inserita in modalità aereo si sincronizzi al ritorno della rete.
@@ -72,10 +73,8 @@ La console Firebase di `ng-spese` è a posto, confermato da Mirko: piano Spark, 
 
 ## 4. File toccati
 
-Non committati.
-
-- `packages/shared/src/`: `modulo-spesa.ts` e test (nuovi), `denaro.ts` (`leggiImporto`) e test, `index.ts`.
-- `apps/mobile/src/`: `components/ModuloSpesa.tsx` e `InserimentoSpesa.tsx` (nuovi), `hooks/useCategorie.ts` (nuovo), `components/Home.tsx`, `App.tsx`.
+- `packages/firebase/src/`: `spese.ts`, `osserva.ts`.
+- `apps/mobile/src/components/`: `SpeseDaSincronizzare.tsx` (nuovo), `InserimentoSpesa.tsx`.
 - `HANDOFF.md`.
 
 ## 5. Comandi utili

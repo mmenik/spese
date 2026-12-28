@@ -2,6 +2,7 @@ import {
   onSnapshot,
   type DocumentData,
   type FirestoreError,
+  type ListenSource,
   type Query,
   type Unsubscribe,
 } from 'firebase/firestore';
@@ -29,10 +30,11 @@ export function osserva<T extends object>(
   richiesta: Query,
   converti: (id: string, dati: DocumentData) => T,
   { onDati, onErrore }: Osservatore<Istantanea<T>>,
+  source: ListenSource = 'default',
 ): Unsubscribe {
   return onSnapshot(
     richiesta,
-    { includeMetadataChanges: true },
+    { includeMetadataChanges: true, source },
     (risultato) => {
       let elementi: ConStato<T>[];
       try {
