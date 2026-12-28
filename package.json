@@ -1,0 +1,38 @@
+{
+  "name": "ng-spese",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w apps/web",
+    "dev:mobile": "npm run dev -w apps/mobile",
+    "emulators": "firebase emulators:start --project demo-spese",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:rules": "firebase emulators:exec --project demo-spese --only firestore \"vitest run --config vitest.rules.config.ts\"",
+    "build": "npm run build --workspaces --if-present",
+    "android:sync": "npm run build -w apps/mobile && npm exec -w apps/mobile -- cap sync android",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

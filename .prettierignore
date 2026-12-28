@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+package-lock.json
+apps/mobile/android/
+
+# Formattati a mano
+*.md
+.devcontainer/
