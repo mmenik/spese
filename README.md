@@ -19,6 +19,7 @@ packages/
   firebase/   inizializzazione SDK, converter, accesso ai dati
   ocr/        Tesseract.js e parser del testo
 tests/rules/  test delle regole Firestore
+scripts/      dati di esempio per gli emulatori
 ```
 
 ## Comandi
@@ -28,6 +29,7 @@ npm install
 npm run dev:web        # web app su http://localhost:5173
 npm run dev:mobile     # app mobile nel browser su porta 4173
 npm run emulators      # emulatori Firebase, progetto demo-spese
+npm run seed           # dati di esempio, con gli emulatori avviati (cancella quelli presenti)
 npm run lint
 npm run typecheck
 npm test               # test unitari (Vitest)

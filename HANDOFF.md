@@ -5,10 +5,11 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 ## 1. Stato (28-12-2026)
 
 - **Fase 1 (Scheletro)**: completa e committata.
-- **Fase 2 (Modello dati)**: in corso, **punti 1-4 di 5 fatti**. Manca il seed.
-- **Punto 4, login Google nella web app**: provato con un Chromium headless sugli emulatori (accesso, popup annullato, famiglia in tempo reale, ricaricamento con Firestore irraggiungibile e dati dalla cache, uscita). **Non provato** con il progetto reale.
-- Passano `lint`, `typecheck`, `test` (74), `format:check`, `build` e `test:rules` (115). `packages/ocr` è vuoto.
-- Punti 1-3 committati; **punto 4 da committare**.
+- **Fase 2 (Modello dati)**: **tutti i 5 punti fatti, in attesa della revisione di Mirko.**
+- Punti 1-4 committati; **punto 5 da committare**.
+- **Punto 5, `npm run seed`**: con gli emulatori avviati, cancella i loro dati e carica due account (`uno@example.com`, `due@example.com`), la famiglia, le categorie, 13 spese e 1 pareggio. Eseguito due volte di fila; accesso con un account del seed provato in un Chromium headless.
+- Passano `lint`, `typecheck`, `test` (77), `format:check`, `build` e `test:rules` (115).
+- Login Google **non provato** con il progetto reale. `packages/ocr` è vuoto.
 
 ## 2. Decisioni prese
 
@@ -44,8 +45,8 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 3. Punti aperti
 
-1. **Fase 2, punto 5**: dati di esempio per gli emulatori con `npm run seed`, da avviare quando Mirko lo chiede. Poi fine fase e revisione.
-2. **Commit** (lo fa Mirko): file della sezione 4. Messaggio proposto: `<feat>: Aggiungi login Google nella web app`.
+1. **Revisione della fase 2** (Mirko). La fase 3 (inserimento manuale mobile) si avvia solo quando Mirko lo chiede, proponendo prima un piano.
+2. **Commit** (lo fa Mirko): file della sezione 4. Messaggio proposto: `<feat>: Aggiungi dati di esempio per gli emulatori`.
 3. **Controllo visivo** (lo fa Mirko): `npm run dev:web` (5173) e `npm run dev:mobile` (4173). Verifica anche l'override npm e il routing Ionic, finora provati solo in build.
 4. **`.env.local` nella radice** (lo crea Mirko; Claude non può accedere ai file `.env`): Mirko ha la configurazione web del progetto `ng-spese` e i nomi sono in `.env.example`. Non risulta confermato che il file sia stato creato. `VITE_USE_EMULATORS` resta `true`. Serve solo per il progetto reale: senza file le app vanno sugli emulatori.
 5. **Categorie della famiglia reale**: vanno create prima della fase 3, altrimenti il modulo mobile non ha categorie. Il seed del punto 5 vale solo per gli emulatori: decidere con Mirko come crearle.
@@ -60,11 +61,11 @@ La console Firebase di `ng-spese` è già a posto, confermato da Mirko: piano Sp
 
 ## 4. File toccati
 
-Punto 4, da committare:
+Punto 5, da committare:
 
-- `packages/firebase/src/`: `accesso.ts` e `accesso.test.ts` (nuovi), `index.ts`.
-- `apps/web/`: `package.json`, `tsconfig.json`, `src/App.tsx`, `src/firebase.ts`, `src/components/`, `src/hooks/`.
-- `package-lock.json`, `CLAUDE.md`, `HANDOFF.md`.
+- `scripts/` (nuova): `seed.js`, `seed.ts`, `dati-esempio.ts` e il suo test.
+- `package.json` (comando `seed`), `vitest.config.ts`, `tsconfig.json`, `eslint.config.js`.
+- `README.md`, `CLAUDE.md`, `HANDOFF.md`.
 
 ## 5. Comandi utili
 
@@ -74,3 +75,4 @@ Punto 4, da committare:
 - Se Git segnala "dubious ownership" (lo esegue Mirko, nel terminale del container): `git config --global --add safe.directory /workspaces/ng-spese`
 - L'hook `blocca-git.sh` permette solo `git status`, `diff`, `log`, `show`, `blame`, `clone`, `fetch` e `pull` (solo fast-forward). Blocca anche i comandi Bash che nominano `.env` o `.npmrc`.
 - Per aggiornare questo file prima di `/clear`: `/regole-mirko:handoff`. Per scrivere documenti usare Write, non Bash.
+- Non lanciare i test delle regole contro emulatori avviati con il seed: `firestore.test.ts` usa `demo-spese` e sostituisce i dati.

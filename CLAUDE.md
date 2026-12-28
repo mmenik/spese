@@ -18,7 +18,7 @@ App per la gestione delle spese di una coppia (due utenti, telefoni Android). So
 - Si salvano **solo i dati estratti e convalidati, mai le immagini**. La foto serve all'OCR e al riepilogo, poi va eliminata.
 - Archiviazione dei documenti e codice lato server sono rimandati a una parte successiva, che deciderà l'utente. Non predisporre codice, campi o cartelle per quel momento.
 
-Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app segnaposto (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, il pacchetto `firebase` con inizializzazione, converter, accesso ai dati e login Google via popup (usato dalla web app), il pacchetto `ocr` vuoto, la configurazione Firebase e le regole Firestore con i relativi test. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
+Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app segnaposto (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, il pacchetto `firebase` con inizializzazione, converter, accesso ai dati e login Google via popup (usato dalla web app), il pacchetto `ocr` vuoto, la configurazione Firebase, le regole Firestore con i relativi test e i dati di esempio per gli emulatori. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
 
 ## Regole di dominio
 
@@ -62,6 +62,7 @@ packages/
   firebase/          inizializzazione SDK, converter Firestore, accesso ai dati
   ocr/               involucro di Tesseract.js e parser testo -> dati estratti
 tests/rules/         test delle regole Firestore
+scripts/             dati di esempio per gli emulatori (`npm run seed`)
 firebase.json
 firestore.rules
 firestore.indexes.json
@@ -79,6 +80,7 @@ npm install
 npm run dev:web        # Vite con --host, porta 5173
 npm run dev:mobile     # app mobile nel browser, con --host, porta 4173
 npm run emulators      # emulatori Firebase, progetto demo-spese
+npm run seed           # dati di esempio, con gli emulatori avviati (cancella quelli presenti)
 npm run lint
 npm run typecheck
 npm test               # Vitest, unità

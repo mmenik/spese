@@ -10,7 +10,7 @@
     "checkJs": true,
     "types": ["node"]
   },
-  "include": ["*.config.ts", "*.config.js", "tests/rules/**/*.ts"],
+  "include": ["*.config.ts", "*.config.js", "tests/rules/**/*.ts", "scripts/**/*"],
   "references": [
     { "path": "./packages/shared" },
     { "path": "./packages/firebase" },
