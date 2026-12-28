@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "../../node_modules/.cache/tsc/firebase",
+    "tsBuildInfoFile": "../../node_modules/.cache/tsc/firebase.tsbuildinfo"
+  },
+  "include": ["src"]
+}

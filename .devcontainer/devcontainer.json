@@ -1,5 +1,5 @@
 {
-  "name": "spese (Firebase PWA)",
+  "name": "spese",
   "build": {
     "dockerfile": "Dockerfile",
     "args": {
@@ -24,7 +24,7 @@
     "TZ": "Europe/Rome"
   },
 
-  "forwardPorts": [5173, 4173, 4000, 4400, 4500, 5000, 5001, 8080, 9099, 9150, 9199, 9005],
+  "forwardPorts": [5173, 4173, 4000, 4400, 4500, 5000, 8080, 9099, 9150, 9005],
   "portsAttributes": {
     "5173": { "label": "Dev server (Vite)", "onAutoForward": "notify" },
     "4173": { "label": "Preview build (Vite)", "onAutoForward": "silent" },
@@ -32,11 +32,9 @@
     "4400": { "label": "Emulator Hub", "onAutoForward": "silent" },
     "4500": { "label": "Emulator logging", "onAutoForward": "silent" },
     "5000": { "label": "Hosting emulator", "onAutoForward": "notify" },
-    "5001": { "label": "Functions emulator", "onAutoForward": "silent" },
     "8080": { "label": "Firestore emulator", "onAutoForward": "silent" },
     "9099": { "label": "Auth emulator", "onAutoForward": "silent" },
     "9150": { "label": "Firestore WebSocket", "onAutoForward": "silent" },
-    "9199": { "label": "Storage emulator", "onAutoForward": "silent" },
     "9005": { "label": "firebase login callback", "onAutoForward": "silent" }
   },
 
@@ -47,7 +45,6 @@
       "extensions": [
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
-        "toba.vsfire",
         "GitHub.vscode-pull-request-github",
         "eamodio.gitlens",
         "EditorConfig.EditorConfig",

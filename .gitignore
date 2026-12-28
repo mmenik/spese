@@ -19,8 +19,11 @@ emulator-data/
 .env.*
 !.env.example
 *.key
+*.jks
+*.keystore
 service-account*.json
 *-adminsdk-*.json
+google-services.json
 
 # Editor / OS
 .DS_Store

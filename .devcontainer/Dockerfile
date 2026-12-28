@@ -1,9 +1,9 @@
-# Immagine di sviluppo per la PWA "spese" (Firebase + Node/TypeScript)
+# Immagine di sviluppo per "spese" (Node/TypeScript, Firebase, Android via Capacitor)
 ARG NODE_VERSION=24
 FROM mcr.microsoft.com/devcontainers/typescript-node:${NODE_VERSION}-trixie
 
-# Java 21 (Eclipse Temurin) serve agli emulatori Firebase (Firestore, Storage, ecc.)
-COPY --from=eclipse-temurin:21-jre /opt/java/openjdk /opt/java/openjdk
+# Java 25 (Eclipse Temurin) serve agli emulatori Firebase (Firestore, Auth): firebase-tools richiede Java 25+
+COPY --from=eclipse-temurin:25-jre /opt/java/openjdk /opt/java/openjdk
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
 

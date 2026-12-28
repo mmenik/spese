@@ -1,11 +1,21 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "noEmit": true,
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "./node_modules/.cache/tsc/radice",
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/radice.tsbuildinfo",
     "allowJs": true,
     "checkJs": true,
-    "types": ["node"],
-    "tsBuildInfoFile": "./node_modules/.cache/tsc/radice.tsbuildinfo"
+    "types": ["node"]
   },
-  "include": ["*.config.ts", "*.config.js"]
+  "include": ["*.config.ts", "*.config.js", "tests/rules/**/*.ts"],
+  "references": [
+    { "path": "./packages/shared" },
+    { "path": "./packages/firebase" },
+    { "path": "./packages/ocr" },
+    { "path": "./apps/web" },
+    { "path": "./apps/mobile" }
+  ]
 }

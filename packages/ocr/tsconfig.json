@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "../../node_modules/.cache/tsc/ocr",
+    "tsBuildInfoFile": "../../node_modules/.cache/tsc/ocr.tsbuildinfo"
+  },
+  "include": ["src"]
+}
