@@ -1,4 +1,6 @@
 ext {
+    // Include le librerie del login Google in @capacitor-firebase/authentication.
+    rgcfaIncludeGoogle = true
     minSdkVersion = 26
     compileSdkVersion = 37
     targetSdkVersion = 37

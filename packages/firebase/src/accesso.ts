@@ -2,6 +2,7 @@ import {
   browserPopupRedirectResolver,
   GoogleAuthProvider,
   onAuthStateChanged,
+  signInWithCredential,
   signInWithPopup,
   signOut,
   type Auth,
@@ -31,6 +32,11 @@ export async function accediConPopupGoogle(auth: Auth): Promise<void> {
   await signInWithPopup(auth, fornitore, browserPopupRedirectResolver);
 }
 
+/** Completa il login fatto con l'SDK nativo, così anche Firestore risulta autenticato. */
+export async function accediConIdTokenGoogle(auth: Auth, idToken: string): Promise<void> {
+  await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
+}
+
 export function esci(auth: Auth): Promise<void> {
   return signOut(auth);
 }
@@ -43,7 +49,10 @@ export function messaggioErroreAccesso(errore: unknown): string | null {
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
     case 'auth/user-cancelled':
+    case 'SIGN_IN_CANCELED': // login nativo su Android
       return null;
+    case 'CREDENTIAL_NOT_AVAILABLE':
+      return 'Google non ha fornito l’accesso: controlla che sul telefono ci sia un account Google.';
     case 'auth/popup-blocked':
       return 'Il browser ha bloccato la finestra di accesso: consenti i popup e riprova.';
     case 'auth/network-request-failed':

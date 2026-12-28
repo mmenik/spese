@@ -40,6 +40,16 @@ npm run android:sync   # build dell'app mobile e cap sync android
 
 L'APK si compila sull'host con Android Studio, aprendo `apps/mobile/android`.
 
+### Login Google su Android
+
+L'app sul telefono va provata con il progetto Firebase reale: gli emulatori stanno su `localhost`, che per il telefono è il telefono stesso.
+
+1. Nel file locale delle variabili (vedi [Segreti e configurazione](#segreti-e-configurazione)) compila la configurazione web e imposta `VITE_USE_EMULATORS=false`.
+2. Leggi l'impronta SHA-1 della chiave di debug: sull'host, nel terminale di Android Studio, `./gradlew signingReport` (in Windows `.\gradlew signingReport`).
+3. Nella console Firebase aggiungi un'app Android con pacchetto `it.spese.app` e quella SHA-1.
+4. Scarica `google-services.json` (dopo aver inserito la SHA-1) e mettilo in `apps/mobile/android/app/`. Non va committato.
+5. `npm run android:sync`, poi compila e installa da Android Studio.
+
 ## Ambiente di sviluppo (devcontainer)
 
 - Node.js 24 LTS con TypeScript (immagine `devcontainers/typescript-node`)
