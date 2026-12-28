@@ -83,7 +83,7 @@ L'app sul telefono va provata con il progetto Firebase reale: gli emulatori stan
 | 4000 | Emulator Suite UI |
 | 4400 / 4500 | Emulator Hub / logging |
 | 5000 | Hosting emulator |
-| 8080 / 9150 | Firestore |
+| 8180 / 9150 | Firestore |
 | 9099 | Auth |
 | 9005 | Callback di `firebase login` |
 

@@ -36,7 +36,7 @@ export function inizializzaFirebase({ opzioni, usaEmulatori }: Configurazione): 
 
   if (usaEmulatori) {
     connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-    connectFirestoreEmulator(db, 'localhost', 8080);
+    connectFirestoreEmulator(db, 'localhost', 8180);
   }
   return { auth, db };
 }

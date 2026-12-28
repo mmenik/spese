@@ -9,7 +9,7 @@ import { datiDiEsempio, NOME_FAMIGLIA, PERSONE } from './dati-esempio';
 // Progetto e indirizzi sono fissi: lo script non può raggiungere un progetto reale.
 const PROGETTO = 'demo-spese';
 const AUTH = 'http://127.0.0.1:9099';
-const FIRESTORE = { host: '127.0.0.1', port: 8080 };
+const FIRESTORE = { host: '127.0.0.1', port: 8180 };
 
 async function chiamaAuth(percorso: string, richiesta: RequestInit): Promise<unknown> {
   const risposta = await fetch(`${AUTH}/${percorso}`, richiesta).catch((causa: unknown) => {

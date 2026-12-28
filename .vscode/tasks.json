@@ -44,6 +44,27 @@
       }
     },
     {
+      "label": "emulatori: avvia",
+      "type": "npm",
+      "script": "emulators",
+      "isBackground": true,
+      "presentation": {
+        "panel": "dedicated",
+        "group": "dev"
+      },
+      "problemMatcher": {
+        "owner": "firebase",
+        "pattern": {
+          "regexp": "^$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "emulators:start",
+          "endsPattern": "All emulators ready"
+        }
+      }
+    },
+    {
       "label": "web + mobile: avvia",
       "dependsOn": ["web: avvia", "mobile: avvia"],
       "dependsOrder": "parallel",

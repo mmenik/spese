@@ -14,7 +14,7 @@
     "hub": { "host": "0.0.0.0", "port": 4400 },
     "logging": { "host": "0.0.0.0", "port": 4500 },
     "auth": { "host": "0.0.0.0", "port": 9099 },
-    "firestore": { "host": "0.0.0.0", "port": 8080 },
+    "firestore": { "host": "0.0.0.0", "port": 8180 },
     "hosting": { "host": "0.0.0.0", "port": 5000 },
     "singleProjectMode": true
   }
