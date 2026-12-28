@@ -154,12 +154,12 @@ Nessuna immagine nel database, nemmeno codificata in base64.
 - La logica condivisa sta in `packages/`, non duplicata tra mobile e web. Il modulo di convalida della scansione e quello manuale sono lo stesso componente, precompilato o vuoto.
 - Importi e date mostrati con `Intl` in `it-IT`, valuta EUR.
 - Test obbligatori per saldo, denaro, parser OCR, CSV e regole di sicurezza.
-- Commit piccoli, all'imperativo e in italiano (`Aggiungi calcolo del saldo`). Un branch e una pull request per fase, mai push diretto su `main`.
+- Si lavora direttamente su `main`, senza branch né pull request. I commit li fa l'utente: lascia le modifiche nella working copy e indica cosa c'è da committare, con un messaggio proposto (piccolo, all'imperativo e in italiano, es. `Aggiungi calcolo del saldo`).
 - Il repository usa oggetti **SHA-256**: se un clone o uno strumento Git segnala un errore di "hash algorithm", la causa è questa.
 
 ## Fasi
 
-Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un piano breve; a fine fase apri la PR e fermati per la revisione.
+Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un piano breve; a fine fase fermati per la revisione.
 
 1. **Scheletro**: workspaces, configurazione TypeScript/ESLint/Prettier/Vitest, app mobile e web che si avviano, `firebase.json` con emulatori, regole che negano tutto, `.env.example`, comandi sopra. Aggiungi a `.gitignore` `google-services.json`, `*.jks` e `*.keystore`. Allinea il README, che parla ancora di PWA, Storage e Cloud Functions. *Fatto quando*: tutti i comandi passano e le due app si aprono nel browser.
 2. **Modello dati**: tipi e schemi Zod, calcolo del saldo, converter, login Google, regole Firestore, dati di esempio per gli emulatori. *Fatto quando*: test di saldo e regole passano.
