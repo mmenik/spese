@@ -1,3 +1,4 @@
+export * from './accesso';
 export * from './categorie';
 export * from './configurazione';
 export * from './famiglie';

@@ -4,14 +4,11 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 1. Stato (28-12-2026)
 
-- **Fase 1 (Scheletro)**: completa e committata. Manca solo il controllo visivo delle due app (punto aperto 3).
-- **Fase 2 (Modello dati)**: in corso, **punti 1, 2 e 3 di 5 fatti**. `packages/shared` contiene schemi Zod, denaro, date, partita IVA, saldo e categorie iniziali, con i test.
-- **Container ricostruito**: Java 25 (Temurin) nell'immagine; `test:rules` passa senza JDK locale.
-- **Vulnerabilità npm risolte**: `npm audit` dà 0.
-- Passano `lint`, `typecheck`, `test`, `format:check`, `build` e `test:rules` (115).
-- `firestore.rules` contiene le regole per famiglie, spese, pareggi e categorie; `packages/ocr` è vuoto.
-- `packages/firebase` contiene configurazione, inizializzazione, converter e accesso ai dati, provati contro le regole nell'emulatore. Le app non lo usano ancora. La cache persistente (IndexedDB) non è provata in un browser.
-- Punti 1 e 2 committati; **punto 3 da committare**.
+- **Fase 1 (Scheletro)**: completa e committata.
+- **Fase 2 (Modello dati)**: in corso, **punti 1-4 di 5 fatti**. Manca il seed.
+- **Punto 4, login Google nella web app**: provato con un Chromium headless sugli emulatori (accesso, popup annullato, famiglia in tempo reale, ricaricamento con Firestore irraggiungibile e dati dalla cache, uscita). **Non provato** con il progetto reale.
+- Passano `lint`, `typecheck`, `test` (74), `format:check`, `build` e `test:rules` (115). `packages/ocr` è vuoto.
+- Punti 1-3 committati; **punto 4 da committare**.
 
 ## 2. Decisioni prese
 
@@ -47,30 +44,27 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 3. Punti aperti
 
-1. **Fase 2, punto 4: login Google nella web app**, da avviare quando Mirko lo chiede. Aggiungere `@spese/firebase` alle dipendenze di `apps/web`. `auth` è creato con `initializeAuth` senza gestore dei popup: passare `browserPopupRedirectResolver` a `signInWithPopup`. Verificare nel browser anche la cache persistente. Poi resta il punto 5, dati di esempio con `npm run seed`.
-2. **Commit** (lo fa Mirko): file della sezione 4. Messaggio proposto: `<feat>: Aggiungi inizializzazione Firebase e accesso ai dati`.
+1. **Fase 2, punto 5**: dati di esempio per gli emulatori con `npm run seed`, da avviare quando Mirko lo chiede. Poi fine fase e revisione.
+2. **Commit** (lo fa Mirko): file della sezione 4. Messaggio proposto: `<feat>: Aggiungi login Google nella web app`.
 3. **Controllo visivo** (lo fa Mirko): `npm run dev:web` (5173) e `npm run dev:mobile` (4173). Verifica anche l'override npm e il routing Ionic, finora provati solo in build.
 4. **`.env.local` nella radice** (lo crea Mirko; Claude non può accedere ai file `.env`): Mirko ha la configurazione web del progetto `ng-spese` e i nomi sono in `.env.example`. Non risulta confermato che il file sia stato creato. `VITE_USE_EMULATORS` resta `true`. Serve solo per il progetto reale: senza file le app vanno sugli emulatori.
 5. **Categorie della famiglia reale**: vanno create prima della fase 3, altrimenti il modulo mobile non ha categorie. Il seed del punto 5 vale solo per gli emulatori: decidere con Mirko come crearle.
 6. **`appId` Capacitor** `it.spese.app` è un segnaposto: da confermare prima del primo APK (fase 3).
 7. **Bundle mobile** oltre 500 kB (quasi tutto Ionic): solo un avviso, code splitting se serve in fase 3.
 8. **Hosting**: sezione minima in `firebase.json`, da rifinire in fase 5.
-9. **Errore VS Code `AgentHostChannel ... ECONNREFUSED 127.0.0.1:45402`**: innocuo per il progetto. Quasi certamente dipende da un file rimasto da prima del rebuild, `4ed81b3c….json` in `/home/node/.config/Code/agent-host/local-endpoint/entries/`. Proposto di eliminarlo e ricaricare la finestra; Mirko non ha ancora risposto.
+9. **Login sul progetto reale**: controllare che `localhost` sia tra i domini autorizzati in Authentication (nei progetti recenti può mancare).
+10. **Cache dopo l'uscita**: i dati restano sul dispositivo. Svuotarla farebbe perdere le scritture non ancora sincronizzate; da decidere con Mirko se serve.
+11. **Errore VS Code `AgentHostChannel ... ECONNREFUSED 127.0.0.1:45402`**: innocuo per il progetto. Quasi certamente dipende da un file rimasto da prima del rebuild, `4ed81b3c….json` in `/home/node/.config/Code/agent-host/local-endpoint/entries/`. Proposto di eliminarlo e ricaricare la finestra; Mirko non ha ancora risposto.
 
 La console Firebase di `ng-spese` è già a posto, confermato da Mirko: piano Spark, accesso Google, Firestore in modalità produzione, niente Storage né Functions.
 
 ## 4. File toccati
 
-Punto 2, già committati: `firestore.rules` (accesso ai soli membri e controllo dei dati) e `tests/rules/firestore.test.ts` (sostituisce `deny-all.test.ts`).
+Punto 4, da committare:
 
-Punto 3, da committare:
-
-- `packages/firebase/`: `package.json`, `tsconfig.json` e i sorgenti in `src/` con i test; `index.test.ts` (segnaposto) eliminato.
-- `tests/rules/accesso-dati.test.ts`: accesso ai dati provato contro le regole.
-- `apps/web/vite.config.ts`, `apps/mobile/vite.config.ts`: `envDir` nella radice del monorepo.
-- `package-lock.json`: dipendenze di `packages/firebase`.
-- `CLAUDE.md`: stato attuale.
-- `HANDOFF.md`: questo file.
+- `packages/firebase/src/`: `accesso.ts` e `accesso.test.ts` (nuovi), `index.ts`.
+- `apps/web/`: `package.json`, `tsconfig.json`, `src/App.tsx`, `src/firebase.ts`, `src/components/`, `src/hooks/`.
+- `package-lock.json`, `CLAUDE.md`, `HANDOFF.md`.
 
 ## 5. Comandi utili
 
