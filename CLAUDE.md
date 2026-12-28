@@ -18,7 +18,7 @@ App per la gestione delle spese di una coppia (due utenti, telefoni Android). So
 - Si salvano **solo i dati estratti e convalidati, mai le immagini**. La foto serve all'OCR e al riepilogo, poi va eliminata.
 - Archiviazione dei documenti e codice lato server sono rimandati a una parte successiva, che deciderà l'utente. Non predisporre codice, campi o cartelle per quel momento.
 
-Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app segnaposto (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, i pacchetti `firebase` e `ocr` vuoti, la configurazione Firebase e le regole Firestore con i relativi test. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
+Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app segnaposto (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, il pacchetto `firebase` con inizializzazione, converter e accesso ai dati, il pacchetto `ocr` vuoto, la configurazione Firebase e le regole Firestore con i relativi test. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
 
 ## Regole di dominio
 

@@ -5,12 +5,13 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 ## 1. Stato (28-12-2026)
 
 - **Fase 1 (Scheletro)**: completa e committata. Manca solo il controllo visivo delle due app (punto aperto 3).
-- **Fase 2 (Modello dati)**: in corso, **punti 1 e 2 di 5 fatti**. `packages/shared` contiene schemi Zod, denaro, date, partita IVA, saldo e categorie iniziali, con i test.
+- **Fase 2 (Modello dati)**: in corso, **punti 1, 2 e 3 di 5 fatti**. `packages/shared` contiene schemi Zod, denaro, date, partita IVA, saldo e categorie iniziali, con i test.
 - **Container ricostruito**: Java 25 (Temurin) nell'immagine; `test:rules` passa senza JDK locale.
 - **Vulnerabilità npm risolte**: `npm audit` dà 0.
-- Passano `lint`, `typecheck`, `test`, `format:check`, `build` e `test:rules` (107).
-- `firestore.rules` contiene le regole per famiglie, spese, pareggi e categorie; `packages/firebase` e `packages/ocr` sono vuoti.
-- Non committato: punto 2 della fase 2.
+- Passano `lint`, `typecheck`, `test`, `format:check`, `build` e `test:rules` (115).
+- `firestore.rules` contiene le regole per famiglie, spese, pareggi e categorie; `packages/ocr` è vuoto.
+- `packages/firebase` contiene configurazione, inizializzazione, converter e accesso ai dati, provati contro le regole nell'emulatore. Le app non lo usano ancora. La cache persistente (IndexedDB) non è provata in un browser.
+- Punti 1 e 2 committati; **punto 3 da committare**.
 
 ## 2. Decisioni prese
 
@@ -22,6 +23,11 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 - **Modifica ed eliminazione solo dalla web app**, che è lo strumento di gestione. Le regole non distinguono telefono e browser: le permettono a entrambi i membri, e l'app mobile non mostra quei comandi.
 - **Eliminazione definitiva**, senza cestino: proposta nel piano, Mirko non ha obiettato.
 - **Categorie non eliminabili** dal client, solo disattivabili (`attiva: false`): scelta di Claude nelle regole, da confermare con Mirko.
+- **Emulatori per impostazione predefinita**: il progetto reale si usa solo con `VITE_USE_EMULATORS=false` esplicito, per non toccarlo per errore.
+- **Scritture non bloccanti**: le funzioni di `packages/firebase` restituiscono `{ id, conferma }`. `conferma` offline resta in sospeso: l'interfaccia non la attende, ma ne gestisce il rifiuto.
+- **Documento non valido = errore**, non viene saltato: un elenco incompleto darebbe un saldo sbagliato senza avvisare.
+- **Schemi Zod e `firestore.rules` vanno cambiati insieme**: hanno gli stessi vincoli.
+- **Test su emulatore in parallelo**: ogni file di `tests/rules/` usa un proprio id progetto `demo-...`, perché `clearFirestore` svuota tutto il progetto.
 - **Famiglia reale** creata da Mirko dalla console dopo il primo accesso dei due partner (servono gli uid). Nessuna chiave di amministrazione.
 - **Login nativo Android** in fase 3, perché si verifica solo sul telefono.
 - **Override npm**: `html-react-parser` 6 sotto `@stencil/react-output-target`, per la vulnerabilità di `domutils`. Riguarda solo il rendering lato server, che l'app non usa. Da togliere quando Ionic o Stencil aggiornano. Mai `npm audit fix --force`: riporterebbe Ionic alla 8.
@@ -41,14 +47,11 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 3. Punti aperti
 
-1. **Fase 2, punto 3: `packages/firebase`**, da avviare quando Mirko lo chiede. Vincoli posti dalle regole:
-   - la famiglia si trova solo con `where('membri', 'array-contains', uid)`;
-   - `creatoIl` e `modificatoIl` vanno scritti con `serverTimestamp()`, e `modificatoIl` a ogni modifica;
-   - i campi facoltativi assenti vanno omessi, non scritti come `null`.
-2. **Commit** (lo fa Mirko): file della sezione 4. Messaggio proposto: `<feat>: Aggiungi regole Firestore e relativi test`.
+1. **Fase 2, punto 4: login Google nella web app**, da avviare quando Mirko lo chiede. Aggiungere `@spese/firebase` alle dipendenze di `apps/web`. `auth` è creato con `initializeAuth` senza gestore dei popup: passare `browserPopupRedirectResolver` a `signInWithPopup`. Verificare nel browser anche la cache persistente. Poi resta il punto 5, dati di esempio con `npm run seed`.
+2. **Commit** (lo fa Mirko): file della sezione 4. Messaggio proposto: `<feat>: Aggiungi inizializzazione Firebase e accesso ai dati`.
 3. **Controllo visivo** (lo fa Mirko): `npm run dev:web` (5173) e `npm run dev:mobile` (4173). Verifica anche l'override npm e il routing Ionic, finora provati solo in build.
-4. **`.env.local` nella radice** (lo crea Mirko; Claude non può accedere ai file `.env`): Mirko ha la configurazione web del progetto `ng-spese` e i nomi sono in `.env.example`. Non risulta confermato che il file sia stato creato. `VITE_USE_EMULATORS` resta `true`.
-5. **Fase 2, punti 3-5.** Nel punto 3 aggiungere `envDir: '../..'` ai due `vite.config.ts`: Vite altrimenti cerca `.env.local` nella cartella dell'app, non nella radice.
+4. **`.env.local` nella radice** (lo crea Mirko; Claude non può accedere ai file `.env`): Mirko ha la configurazione web del progetto `ng-spese` e i nomi sono in `.env.example`. Non risulta confermato che il file sia stato creato. `VITE_USE_EMULATORS` resta `true`. Serve solo per il progetto reale: senza file le app vanno sugli emulatori.
+5. **Categorie della famiglia reale**: vanno create prima della fase 3, altrimenti il modulo mobile non ha categorie. Il seed del punto 5 vale solo per gli emulatori: decidere con Mirko come crearle.
 6. **`appId` Capacitor** `it.spese.app` è un segnaposto: da confermare prima del primo APK (fase 3).
 7. **Bundle mobile** oltre 500 kB (quasi tutto Ionic): solo un avviso, code splitting se serve in fase 3.
 8. **Hosting**: sezione minima in `firebase.json`, da rifinire in fase 5.
@@ -58,10 +61,14 @@ La console Firebase di `ng-spese` è già a posto, confermato da Mirko: piano Sp
 
 ## 4. File toccati
 
-Tutti da committare:
+Punto 2, già committati: `firestore.rules` (accesso ai soli membri e controllo dei dati) e `tests/rules/firestore.test.ts` (sostituisce `deny-all.test.ts`).
 
-- `firestore.rules`: accesso ai soli membri e controllo dei dati.
-- `tests/rules/firestore.test.ts`: test delle regole; sostituisce `deny-all.test.ts`, eliminato.
+Punto 3, da committare:
+
+- `packages/firebase/`: `package.json`, `tsconfig.json` e i sorgenti in `src/` con i test; `index.test.ts` (segnaposto) eliminato.
+- `tests/rules/accesso-dati.test.ts`: accesso ai dati provato contro le regole.
+- `apps/web/vite.config.ts`, `apps/mobile/vite.config.ts`: `envDir` nella radice del monorepo.
+- `package-lock.json`: dipendenze di `packages/firebase`.
 - `CLAUDE.md`: stato attuale.
 - `HANDOFF.md`: questo file.
 
@@ -69,6 +76,7 @@ Tutti da committare:
 
 - Android: `npm run android:sync` (build di `apps/mobile` e `cap sync`). L'APK si compila sull'host con Android Studio.
 - Dopo una modifica agli `overrides` serve anche `npm update <pacchetto>`: `npm install` da solo mantiene la versione del lockfile.
+- Verifiche: `typecheck` da solo per primo (circa 10 s), poi le altre in parallelo (circa 35 s in tutto); `test:rules` può girare insieme a `lint`, `test` e `build`.
 - Se Git segnala "dubious ownership" (lo esegue Mirko, nel terminale del container): `git config --global --add safe.directory /workspaces/ng-spese`
 - L'hook `blocca-git.sh` permette solo `git status`, `diff`, `log`, `show`, `blame`, `clone`, `fetch` e `pull` (solo fast-forward). Blocca anche i comandi Bash che nominano `.env` o `.npmrc`.
 - Per aggiornare questo file prima di `/clear`: `/regole-mirko:handoff`. Per scrivere documenti usare Write, non Bash.
