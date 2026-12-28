@@ -1,11 +1,138 @@
 rules_version = '2';
 
-// Punto di partenza: tutto negato. Le regole per famiglie, spese, pareggi e
-// categorie arrivano in fase 2, con i relativi test in tests/rules/.
+// Non c'è codice lato server: queste regole sono l'unico controllo fidato sui dati.
+// I vincoli ricalcano gli schemi Zod di packages/shared/src/schemi.ts: se cambia
+// uno dei due va aggiornato anche l'altro. Test in tests/rules/.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if false;
+    // Tutto ciò che non è consentito esplicitamente qui sotto è negato.
+
+    // --- Controlli sui singoli valori ---
+
+    function testo(valore) {
+      return valore is string && valore.trim().size() > 0;
+    }
+
+    function importo(valore) {
+      return valore is int && valore > 0;
+    }
+
+    // Giorno di calendario AAAA-MM-GG esistente, anni bisestili compresi.
+    function giorno(valore) {
+      return valore is string && valore.matches(
+        '^(([0-9]{2}([2468][048]|[13579][26]|0[48])|([02468][048]|[13579][26])00)-02-29|[0-9]{4}-((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-8])))$'
+      );
+    }
+
+    // Cifra di posto pari nella partita IVA: si raddoppia e, sopra il 9, si toglie 9.
+    function doppia(cifra) {
+      return int(cifra) > 4 ? int(cifra) * 2 - 9 : int(cifra) * 2;
+    }
+
+    function partitaIva(v) {
+      return v is string && v.matches('^[0-9]{11}$') && v != '00000000000'
+        && (int(v[0]) + doppia(v[1]) + int(v[2]) + doppia(v[3]) + int(v[4]) + doppia(v[5])
+          + int(v[6]) + doppia(v[7]) + int(v[8]) + doppia(v[9]) + int(v[10])) % 10 == 0;
+    }
+
+    // --- Famiglia ---
+
+    match /famiglie/{famigliaId} {
+      // Per trovare la propria famiglia il client deve filtrare con
+      // where('membri', 'array-contains', uid).
+      // Creazione e modifica (membri compresi) solo dalla console.
+      allow read: if request.auth != null && request.auth.uid in resource.data.membri;
+
+      function membri() {
+        return get(/databases/$(database)/documents/famiglie/$(famigliaId)).data.membri;
+      }
+
+      function eMembro() {
+        return request.auth != null && request.auth.uid in membri();
+      }
+
+      // --- Spese ---
+
+      function quoteValide(quote, totale, persone) {
+        return quote is map
+          && quote.keys().hasOnly(persone)
+          && quote.keys().hasAll(persone)
+          && quote[persone[0]] is int && quote[persone[0]] >= 0
+          && quote[persone[1]] is int && quote[persone[1]] >= 0
+          && quote[persone[0]] + quote[persone[1]] == totale;
+      }
+
+      function spesaValida(s) {
+        let obbligatori = [
+          'data', 'importoCent', 'descrizione', 'categoriaId', 'pagatoDa', 'fonte',
+          'quote', 'origine', 'creatoDa', 'creatoIl', 'modificatoIl'
+        ];
+        return s.keys().hasAll(obbligatori)
+          && s.keys().hasOnly(obbligatori.concat(['fornitore', 'partitaIva', 'ivaCent']))
+          && giorno(s.data)
+          && importo(s.importoCent)
+          && testo(s.descrizione)
+          && testo(s.categoriaId)
+          && s.pagatoDa in membri()
+          && s.fonte in ['contoComune', 'personale']
+          && quoteValide(s.quote, s.importoCent, membri())
+          && s.origine in ['manuale', 'scansione']
+          && (!('fornitore' in s) || testo(s.fornitore))
+          && (!('partitaIva' in s) || partitaIva(s.partitaIva))
+          && (!('ivaCent' in s)
+            || (s.ivaCent is int && s.ivaCent >= 0 && s.ivaCent < s.importoCent))
+          && s.modificatoIl == request.time;
+      }
+
+      match /spese/{spesaId} {
+        allow read, delete: if eMembro();
+        allow create: if eMembro()
+          && spesaValida(request.resource.data)
+          && request.resource.data.creatoDa == request.auth.uid
+          && request.resource.data.creatoIl == request.time;
+        allow update: if eMembro()
+          && spesaValida(request.resource.data)
+          && request.resource.data.creatoDa == resource.data.creatoDa
+          && request.resource.data.creatoIl == resource.data.creatoIl;
+      }
+
+      // --- Pareggi ---
+
+      function pareggioValido(p) {
+        let obbligatori = ['daUid', 'aUid', 'importoCent', 'data'];
+        return p.keys().hasAll(obbligatori)
+          && p.keys().hasOnly(obbligatori.concat(['nota']))
+          && p.daUid in membri()
+          && p.aUid in membri()
+          && p.daUid != p.aUid
+          && importo(p.importoCent)
+          && giorno(p.data)
+          && (!('nota' in p) || testo(p.nota));
+      }
+
+      match /pareggi/{pareggioId} {
+        allow read, delete: if eMembro();
+        allow create, update: if eMembro() && pareggioValido(request.resource.data);
+      }
+
+      // --- Categorie ---
+
+      function categoriaValida(c) {
+        let campi = ['nome', 'colore', 'ordine', 'attiva'];
+        return c.keys().hasAll(campi)
+          && c.keys().hasOnly(campi)
+          && testo(c.nome)
+          && c.colore is string && c.colore.matches('^#[0-9a-fA-F]{6}$')
+          && c.ordine is int && c.ordine >= 0
+          && c.attiva is bool;
+      }
+
+      match /categorie/{categoriaId} {
+        // Niente eliminazione: le spese esistenti resterebbero senza categoria.
+        // Una categoria che non serve più si disattiva con `attiva: false`.
+        allow read: if eMembro();
+        allow create, update: if eMembro() && categoriaValida(request.resource.data);
+      }
     }
   }
 }
