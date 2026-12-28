@@ -38,3 +38,19 @@ const formatoEuro = new Intl.NumberFormat('it-IT', {
 export function formattaImporto(importoCent: number): string {
   return formatoEuro.format(importoCent / 100);
 }
+
+/**
+ * Legge un importo scritto a mano, in centesimi. La virgola è il separatore
+ * decimale e i punti le migliaia; un punto solo, seguito da una o due cifre,
+ * vale come decimale (tastiere che non hanno la virgola).
+ * Restituisce `null` se il testo non è un importo; non ammette valori negativi.
+ */
+export function leggiImporto(testo: string): number | null {
+  const pulito = testo.replace(/[\s€]/g, '');
+  const parti =
+    /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(pulito) ?? /^(\d+)\.(\d{1,2})$/.exec(pulito);
+  if (!parti) return null;
+  const [, intero = '', decimali = ''] = parti;
+  const centesimi = Number(intero.replaceAll('.', '')) * 100 + Number(decimali.padEnd(2, '0'));
+  return Number.isSafeInteger(centesimi) ? centesimi : null;
+}

@@ -3,13 +3,17 @@ import type { Utente } from '@spese/firebase';
 import { disconnetti } from '../accesso';
 import { auth } from '../firebase';
 import { useFamiglia } from '../hooks/useFamiglia';
+import { InserimentoSpesa } from './InserimentoSpesa';
 
 export function Home({ utente }: { utente: Utente }) {
   const { famiglia, errore } = useFamiglia(utente.uid);
 
   return (
     <>
-      <p>Accesso effettuato come {utente.nome ?? utente.email ?? utente.uid}.</p>
+      <p>
+        Accesso effettuato come {utente.nome ?? utente.email ?? utente.uid}.
+        {famiglia && ` Famiglia: ${famiglia.nome}.`}
+      </p>
 
       {errore && (
         <p role="alert">
@@ -23,7 +27,7 @@ export function Home({ utente }: { utente: Utente }) {
           questo identificativo: <code>{utente.uid}</code>
         </p>
       )}
-      {famiglia && <p>Famiglia: {famiglia.nome}</p>}
+      {famiglia && <InserimentoSpesa key={famiglia.id} uid={utente.uid} famiglia={famiglia} />}
 
       <IonButton expand="block" fill="outline" onClick={() => void disconnetti(auth)}>
         Esci

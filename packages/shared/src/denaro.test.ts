@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { altroMembro, formattaImporto, ripartisciAMeta } from './denaro';
+import { altroMembro, formattaImporto, leggiImporto, ripartisciAMeta } from './denaro';
 
 const membri = ['anna', 'bruno'] as const;
 
@@ -35,4 +35,28 @@ describe('formattaImporto', () => {
   ])('%i centesimi -> %s', (cent, atteso) => {
     expect(formattaImporto(cent).replace(/\s/g, ' ')).toBe(atteso);
   });
+});
+
+describe('leggiImporto', () => {
+  it.each([
+    ['12', 1200],
+    ['12,5', 1250],
+    ['12,50', 1250],
+    ['12.50', 1250],
+    ['0,05', 5],
+    ['1.234', 123400],
+    ['1.234,56', 123456],
+    ['1234,56', 123456],
+    [' € 12,50 ', 1250],
+    ['0', 0],
+  ])('legge %s', (testo, atteso) => {
+    expect(leggiImporto(testo)).toBe(atteso);
+  });
+
+  it.each(['', 'abc', '-5', '12,345', '1,234.56', '12,', '1.23,4', '99999999999999999'])(
+    'rifiuta «%s»',
+    (testo) => {
+      expect(leggiImporto(testo)).toBeNull();
+    },
+  );
 });

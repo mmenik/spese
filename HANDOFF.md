@@ -4,12 +4,12 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 1. Stato (28-12-2026)
 
-- **Fasi 1 e 2**: complete e committate. **Fase 3** in corso: fatti e committati categorie (web) e login Google nativo (mobile, `b464151`). Il modulo di inserimento non esiste ancora.
-- **A metà**: Mirko sta provando il login della web app sugli emulatori. Ultimo errore: Firestore in 404 sulla 8080, che sul suo PC è di un'altra app. Emulatore spostato sulla **8180**, **non ancora riprovato**: login e lettura dei dati nel browser non sono confermati.
+- **Fasi 1 e 2**: complete e committate. **Fase 3** in corso: fatti categorie (web), login Google nativo (mobile) e modulo di inserimento manuale (mobile, da committare). Manca lo stato "da sincronizzare".
+- Login web sugli emulatori **confermato da Mirko** (Firestore sulla 8180).
+- Modulo provato in Chromium sugli emulatori: errori dei campi, salvataggio con quota modificata, modulo svuotato. **Non provato** offline né su telefono.
 - Login nativo **non provato** su telefono; le modifiche Gradle non sono mai state compilate.
-- Aggiunto il task VS Code `emulatori: avvia` (non provato da VS Code).
-- Dopo il cambio di porta passano `typecheck`, `lint`, `test` (86), `build`, `test:rules` (116).
-- Da committare, messaggi proposti: `<chore>: Aggiungi il task di VS Code per gli emulatori` e `<fix>: Sposta l'emulatore Firestore sulla porta 8180`.
+- Passano `typecheck`, `lint`, `test` (114), `build`. `test:rules` non rilanciato: regole e schemi invariati.
+- Da committare, messaggio proposto: `<feat>: Aggiungi l'inserimento manuale delle spese nell'app mobile`.
 - Niente è stato provato con il progetto reale. `packages/ocr` è vuoto.
 
 ## 2. Decisioni prese
@@ -34,6 +34,7 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 - **Ordine approvato da Mirko**: login nativo (fatto), modulo di inserimento, salvataggio offline, primo APK, chiusura della fase.
 - **`appId` `it.spese.app` confermato** da Mirko: non è più un segnaposto.
 - **Login**: su Android il plugin `@capacitor-firebase/authentication` dà l'`idToken` all'SDK JS (`apps/mobile/src/accesso.ts`); nel browser resta il popup. Serve `rgcfaIncludeGoogle = true` in `variables.gradle`, altrimenti le librerie Google non entrano nell'app.
+- **Modulo**: la logica è in `shared/modulo-spesa.ts` (riusabile per scansione e modifica web); il componente è `ModuloSpesa`. La fonte non ha un valore predefinito (cambia il saldo; scelta di Claude, da confermare). "Io" / "L'altra persona" perché la famiglia non ha i nomi.
 - **Hook React duplicati**: `useUtente`, `useFamiglia` e `firebase.ts` del mobile sono copie di quelli web, per non legare `packages/firebase` a React.
 - **Sul telefono si prova con il progetto reale**: gli emulatori su `localhost` non sono raggiungibili dal dispositivo.
 - **Pagina delle categorie anticipata** dalla fase 5; sta nella schermata principale web, senza router. "Crea le categorie iniziali" è attivo solo se il server conferma l'elenco vuoto.
@@ -54,9 +55,9 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 3. Punti aperti
 
-1. **Riprovare il login web** (Mirko): riavviare gli emulatori, `npm run seed`, controllare nel pannello Porte che la 8180 sia inoltrata su `localhost:8180`, riavviare `dev:web`, `Ctrl+Shift+R`. Se nel popup compare "No matching frame": ricaricare la pagina dell'app con gli emulatori già avviati, in Chrome o Edge su `localhost:5173` (causa ipotizzata, non verificata).
-2. **Modulo di inserimento manuale** (mobile), prossimo passo del piano approvato. Un solo componente, pensato anche per la convalida della scansione. Usare `datiSpesaSchema` (`shared/schemi.ts`), `ripartisciAMeta` e `formattaImporto` (`shared/denaro.ts`), `osservaCategorie` e `creaSpesa` (`packages/firebase`).
-3. **Salvataggio offline**: stato "da sincronizzare" finché `conferma` non si risolve, e gestione del rifiuto.
+1. **Revisione del modulo** (Mirko), in particolare la fonte senza valore predefinito.
+2. **Salvataggio offline**, prossimo passo: stato "da sincronizzare" finché `conferma` non si risolve. Il rifiuto è già mostrato da `InserimentoSpesa`.
+3. **Vite nel container**: il dev server può servire codice vecchio; riavviarlo dopo le modifiche.
 4. **Prova del login sul telefono e primo APK** (Mirko; si può fare anche subito, passi in `README.md`, "Login Google su Android"): `VITE_USE_EMULATORS=false`, app Android con SHA-1 nella console, `google-services.json` in `apps/mobile/android/app/`, `android:sync`, build da Android Studio.
 5. **Chiusura fase 3**: aggiornare `CLAUDE.md`; Mirko verifica che una spesa inserita in modalità aereo si sincronizzi al ritorno della rete.
 6. **Progetto reale**: per leggere la famiglia e creare le categorie servono le regole pubblicate su `ng-spese` (solo su richiesta esplicita di Mirko) e la famiglia creata dalla console. Per il login web controllare che `localhost` sia tra i domini autorizzati.
@@ -73,14 +74,9 @@ La console Firebase di `ng-spese` è a posto, confermato da Mirko: piano Spark, 
 
 Non committati.
 
-- `firebase.json`: emulatore Firestore sulla 8180.
-- `.devcontainer/devcontainer.json`: inoltro ed etichetta della 8180 (vale dopo la ricostruzione del container).
-- `packages/firebase/src/inizializza.ts`: connessione sulla 8180.
-- `packages/firebase/src/inizializza.test.ts`: porta attesa 8180.
-- `scripts/seed.ts`: stessa porta.
-- `README.md`: tabella delle porte.
-- `.vscode/tasks.json`: task `emulatori: avvia`.
-- `HANDOFF.md`: questo file.
+- `packages/shared/src/`: `modulo-spesa.ts` e test (nuovi), `denaro.ts` (`leggiImporto`) e test, `index.ts`.
+- `apps/mobile/src/`: `components/ModuloSpesa.tsx` e `InserimentoSpesa.tsx` (nuovi), `hooks/useCategorie.ts` (nuovo), `components/Home.tsx`, `App.tsx`.
+- `HANDOFF.md`.
 
 ## 5. Comandi utili
 
