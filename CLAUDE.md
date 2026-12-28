@@ -11,6 +11,13 @@ App per la gestione delle spese di una coppia (due utenti, telefoni Android). So
 - **Web app**: gestione e visualizzazione dei dati (elenco, filtri, modifica, saldo, grafici, export CSV).
 - I dati sono **condivisi tra i due partner** e sincronizzati tramite Firebase.
 
+### Ambito della prima parte
+
+- Solo il piano gratuito **Spark** di Firebase: Auth, Firestore (con persistenza offline) e Hosting.
+- **Niente Cloud Storage e niente Cloud Functions.** Tutta la logica sta nelle app: OCR, estrazione dei dati, calcoli, report ed export.
+- Si salvano **solo i dati estratti e convalidati, mai le immagini**. La foto serve all'OCR e al riepilogo, poi va eliminata.
+- Archiviazione dei documenti e codice lato server sono rimandati a una parte successiva, che deciderà l'utente. Non predisporre codice, campi o cartelle per quel momento.
+
 Stato attuale: esiste solo il devcontainer. Tutto ciò che segue è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
 
 ## Regole di dominio
@@ -30,7 +37,7 @@ Stato attuale: esiste solo il devcontainer. Tutto ciò che segue è il progetto 
 | Linguaggio | TypeScript `strict`, monorepo con **npm workspaces** |
 | Mobile | Ionic React + Capacitor (solo Android) |
 | Web | React + Vite, Material UI, Recharts |
-| Backend | Firebase: Auth (Google), Firestore, Storage, Cloud Functions TypeScript, Hosting |
+| Backend | Firebase, piano Spark: Auth (Google), Firestore, Hosting |
 | OCR | Tesseract.js **sul dispositivo**, lingua `ita`, più regole ed espressioni regolari |
 | Validazione | Zod, con schemi in `packages/shared` |
 | Test e qualità | Vitest, `@firebase/rules-unit-testing`, ESLint (flat config), Prettier |
@@ -54,12 +61,10 @@ packages/
   shared/            tipi, schemi Zod, calcolo del saldo, denaro, date, CSV (nessuna dipendenza da React o Firebase)
   firebase/          inizializzazione SDK, converter Firestore, accesso ai dati
   ocr/               involucro di Tesseract.js e parser testo -> dati estratti
-functions/           Cloud Functions
-tests/rules/         test delle regole Firestore e Storage
+tests/rules/         test delle regole Firestore
 firebase.json
 firestore.rules
 firestore.indexes.json
-storage.rules
 .env.example
 ```
 
@@ -86,7 +91,8 @@ Prima di considerare finito un lavoro: `lint`, `typecheck`, `test` e `build` dev
 
 ## Ambiente: cosa sapere
 
-- **Emulatori**: in `firebase.json` imposta `"host": "0.0.0.0"` per ciascuno, altrimenti non si raggiungono da fuori del container. Le porte sono in `.devcontainer/devcontainer.json`. Usa l'id progetto `demo-spese`: il prefisso `demo-` impedisce di toccare risorse reali.
+- **Emulatori**: in `firebase.json` imposta `"host": "0.0.0.0"` per ciascuno, altrimenti non si raggiungono da fuori del container. Le porte sono in `.devcontainer/devcontainer.json`. Usa l'id progetto `demo-spese`: il prefisso `demo-` impedisce di toccare risorse reali. Servono solo gli emulatori Auth, Firestore e Hosting.
+- **Progetto Firebase reale**: nuovo e dedicato a quest'app (nome suggerito `ng-spese`), creato dall'utente. Non usare mai altri progetti Firebase del suo account: prima di ogni comando che tocca risorse reali controlla il progetto attivo con `firebase use`. La configurazione web sta in `.env.local`, fuori dal repository.
 - **Android**: il container non ha l'SDK Android e contiene solo un JRE. Qui si esegue `npm run android:sync`; l'APK si compila **sull'host** con Android Studio, aprendo `apps/mobile/android`. Non provare a compilare con Gradle nel container.
 - Fotocamera, login nativo e velocità dell'OCR si verificano solo su un **telefono reale**. Chiedi all'utente di provarli e non dichiararli funzionanti sulla base del solo browser.
 
@@ -99,16 +105,15 @@ famiglie/{famigliaId}                 nome, membri: [uid, uid]
   categorie/{categoriaId}             nome, colore, ordine, attiva
 ```
 
-Campi di una spesa: `data`, `importoCent`, `descrizione`, `categoriaId`, `pagatoDa` (uid), `fonte`, `quote` (mappa uid -> centesimi, la somma è `importoCent`), `origine` (`manuale` | `scansione`), `fornitore?`, `partitaIva?`, `ivaCent?`, `allegatoPath?`, `creatoDa`, `creatoIl`, `modificatoIl`.
+Campi di una spesa: `data`, `importoCent`, `descrizione`, `categoriaId`, `pagatoDa` (uid), `fonte`, `quote` (mappa uid -> centesimi, la somma è `importoCent`), `origine` (`manuale` | `scansione`), `fornitore?`, `partitaIva?`, `ivaCent?`, `creatoDa`, `creatoIl`, `modificatoIl`.
 
-Immagini in Storage: `famiglie/{famigliaId}/documenti/{spesaId}/{file}`.
+Nessuna immagine nel database, nemmeno codificata in base64.
 
 ### Regole di sicurezza
 
 - Tutto negato per impostazione predefinita. Accesso solo a utenti autenticati il cui `uid` è in `membri` di quella famiglia. **Entrambi** i membri leggono e modificano le spese comuni: non isolare i dati per singolo utente.
 - Dal client non si può creare una famiglia né cambiare `membri`: la configurazione iniziale si fa dalla console o con uno script di amministrazione.
 - Le regole validano anche i dati: campi ammessi, tipi, `importoCent` intero positivo, `creatoDa == request.auth.uid` in creazione e immutabile dopo.
-- Storage: stessi membri, solo immagini, con dimensione massima.
 - Ogni regola ha test sia del caso consentito sia di quello negato (utente anonimo, utente esterno alla famiglia).
 
 ## Indicazioni tecniche
@@ -116,13 +121,13 @@ Immagini in Storage: `famiglie/{famigliaId}/documenti/{spesaId}/{file}`.
 **Offline**
 - Attiva la cache persistente con `initializeFirestore` e `persistentLocalCache`.
 - Senza rete la promise di `setDoc`/`addDoc` non si risolve finché il server non conferma: non bloccare l'interfaccia in attesa. Genera l'id lato client, scrivi e mostra "da sincronizzare".
-- Storage **non** ha una coda offline: conserva l'immagine sul dispositivo e caricala al ritorno della rete. La spesa deve salvarsi anche se l'upload è in sospeso.
 
 **Login Google su Android**
-- Il popup dell'SDK web non è affidabile nella WebView. Usa `@capacitor-firebase/authentication` con `skipNativeAuth: true`, poi passa l'`idToken` a `signInWithCredential` dell'SDK JS, così Firestore e Storage risultano autenticati.
+- Il popup dell'SDK web non è affidabile nella WebView. Usa `@capacitor-firebase/authentication` con `skipNativeAuth: true`, poi passa l'`idToken` a `signInWithCredential` dell'SDK JS, così Firestore risulta autenticato.
 
 **Fotocamera**
 - `@capacitor/camera`: usa `takePhoto` e `chooseFromGallery`. `getPhoto` è deprecato.
+- Non salvare la foto scattata nella galleria. Elimina i file temporanei dopo la convalida o l'annullamento, senza toccare le immagini originali scelte dalla galleria.
 
 **OCR**
 - Includi nell'app worker, core e dati della lingua (`workerPath`, `corePath`, `langPath`). I valori predefiniti li scaricano da una CDN e offline non funzionerebbero. I dati italiani sono nel pacchetto `@tesseract.js-data/ita`: preferisci la variante `4.0.0_best_int` (circa 1,6 MB).
@@ -137,9 +142,9 @@ Immagini in Storage: `famiglie/{famigliaId}/documenti/{spesaId}/{file}`.
 
 **Export CSV**: separatore `;`, decimali con la virgola, UTF-8 con BOM (Excel italiano). Neutralizza le celle di testo che iniziano con `=`, `+`, `-` o `@`.
 
-**Cloud Functions**: usale solo quando serve davvero codice lato server. OCR, saldo e CSV girano nel client. Per il deploy, genera un bundle (ad esempio con esbuild) che includa i pacchetti del monorepo, perché quelli locali non sono su npm.
+**Senza server**: nessun codice fidato gira lato server, quindi ogni vincolo sui dati va imposto dalle regole Firestore, non solo dall'interfaccia. La logica comune alle due app sta in `packages/`.
 
-**Costi**: Storage e il deploy delle Functions richiedono il piano Firebase **Blaze** (a consumo, con soglie gratuite). Se il progetto non è su Blaze, sviluppa con gli emulatori e avvisa l'utente; l'app deve funzionare anche senza allegati. Le soglie gratuite dei nuovi bucket valgono solo in `us-central1`, `us-east1` e `us-west1`: fai scegliere la regione all'utente.
+**Costi**: resta entro le quote gratuite di Spark. Evita letture inutili: filtra per periodo e non rileggere intere raccolte a ogni apertura. Se una soluzione richiede il piano Blaze, fermati e chiedi.
 
 ## Convenzioni
 
@@ -156,10 +161,10 @@ Immagini in Storage: `famiglie/{famigliaId}/documenti/{spesaId}/{file}`.
 
 Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un piano breve; a fine fase apri la PR e fermati per la revisione.
 
-1. **Scheletro**: workspaces, configurazione TypeScript/ESLint/Prettier/Vitest, app mobile e web che si avviano, `firebase.json` con emulatori, regole che negano tutto, `.env.example`, comandi sopra. Aggiungi a `.gitignore` `google-services.json`, `*.jks` e `*.keystore`. Allinea il README, che parla ancora di PWA. *Fatto quando*: tutti i comandi passano e le due app si aprono nel browser.
-2. **Modello dati**: tipi e schemi Zod, calcolo del saldo, converter, login Google, regole Firestore e Storage, dati di esempio per gli emulatori. *Fatto quando*: test di saldo e regole passano.
+1. **Scheletro**: workspaces, configurazione TypeScript/ESLint/Prettier/Vitest, app mobile e web che si avviano, `firebase.json` con emulatori, regole che negano tutto, `.env.example`, comandi sopra. Aggiungi a `.gitignore` `google-services.json`, `*.jks` e `*.keystore`. Allinea il README, che parla ancora di PWA, Storage e Cloud Functions. *Fatto quando*: tutti i comandi passano e le due app si aprono nel browser.
+2. **Modello dati**: tipi e schemi Zod, calcolo del saldo, converter, login Google, regole Firestore, dati di esempio per gli emulatori. *Fatto quando*: test di saldo e regole passano.
 3. **Inserimento manuale** (mobile): login, modulo, salvataggio offline, primo APK. *Fatto quando*: una spesa inserita in modalità aereo si sincronizza al ritorno della rete, verificato dall'utente sul telefono.
-4. **Scansione** (mobile): fotocamera e galleria, OCR locale, riepilogo con campi incerti evidenziati, convalida, upload dell'immagine. *Fatto quando*: il flusso completo funziona sul telefono, anche offline.
+4. **Scansione** (mobile): fotocamera e galleria, OCR locale, riepilogo con campi incerti evidenziati, convalida, salvataggio dei soli dati ed eliminazione della foto. *Fatto quando*: il flusso completo funziona sul telefono, anche offline, e non restano immagini salvate dall'app.
 5. **Web app**: elenco con filtri, modifica ed eliminazione, categorie, saldo e pareggi, grafici per mese, categoria e persona, export CSV, configurazione di Hosting. *Fatto quando*: tutte le funzioni sono utilizzabili sugli emulatori e il deploy è pronto da confermare.
 
 ### Da chiedere all'utente prima della fase 2
@@ -176,5 +181,6 @@ Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un 
 - Non eseguire `firebase deploy`, né scrivere su un progetto Firebase reale, senza richiesta esplicita dell'utente.
 - Non allentare le regole di sicurezza per far funzionare qualcosa (mai `allow read, write: if true`).
 - Non aggiungere funzioni all'app mobile oltre alle due previste: il resto va nella web app.
+- Non usare Cloud Storage, Cloud Functions o altri servizi che richiedono il piano Blaze.
 - Non aggiungere iOS, altri backend, servizi a pagamento o dipendenze pesanti senza chiedere.
 - Non saltare o disattivare test per far passare una verifica.
