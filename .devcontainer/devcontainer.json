@@ -21,14 +21,15 @@
   ],
 
   "containerEnv": {
-    "TZ": "Europe/Rome"
+    "TZ": "Europe/Rome",
+    "CLAUDE_CONFIG_DIR": "/home/node/.claude"
   },
 
   "forwardPorts": [5173, 4173, 4000, 4400, 4500, 5000, 8180, 9099, 9150, 9005],
   "portsAttributes": {
     "5173": { "label": "Dev server (Vite)", "onAutoForward": "notify" },
     "4173": { "label": "Preview build (Vite)", "onAutoForward": "silent" },
-    "4000": { "label": "Firebase Emulator UI", "onAutoForward": "openBrowser" },
+    "4000": { "label": "Firebase Emulator UI", "onAutoForward": "openBrowserOnce" },
     "4400": { "label": "Emulator Hub", "onAutoForward": "silent" },
     "4500": { "label": "Emulator logging", "onAutoForward": "silent" },
     "5000": { "label": "Hosting emulator", "onAutoForward": "notify" },
@@ -38,7 +39,7 @@
     "9005": { "label": "firebase login callback", "onAutoForward": "silent" }
   },
 
-  "postCreateCommand": "sudo chown -R node:node /home/node/.config /home/node/.cache/firebase /home/node/.claude && node --version && firebase --version && java -version",
+  "postCreateCommand": "sudo chown -R node:node /home/node/.config /home/node/.cache/firebase /home/node/.claude && sudo git config --system --add safe.directory ${containerWorkspaceFolder} && node --version && firebase --version && java -version",
 
   "customizations": {
     "vscode": {
