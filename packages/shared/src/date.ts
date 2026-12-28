@@ -1,0 +1,25 @@
+import { z } from 'zod';
+
+/** Giorno di calendario `AAAA-MM-GG`, senza fuso orario. Rifiuta le date impossibili. */
+export const dataSchema = z.iso.date();
+
+/** Giorno di calendario nel fuso del dispositivo (non in UTC). */
+export function dataDiCalendario(istante: Date = new Date()): string {
+  const anno = String(istante.getFullYear()).padStart(4, '0');
+  const mese = String(istante.getMonth() + 1).padStart(2, '0');
+  const giorno = String(istante.getDate()).padStart(2, '0');
+  return `${anno}-${mese}-${giorno}`;
+}
+
+// La stringa viene letta e mostrata in UTC, così il giorno non cambia con il fuso.
+const formatoData = new Intl.DateTimeFormat('it-IT', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/** `2026-12-28` -> `28/12/2026`. */
+export function formattaData(data: string): string {
+  return formatoData.format(new Date(`${dataSchema.parse(data)}T00:00:00Z`));
+}

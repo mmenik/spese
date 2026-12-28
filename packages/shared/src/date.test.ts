@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { dataDiCalendario, dataSchema, formattaData } from './date';
+
+describe('dataSchema', () => {
+  it.each(['2026-12-28', '2028-02-29'])('accetta %s', (data) => {
+    expect(dataSchema.safeParse(data).success).toBe(true);
+  });
+
+  it.each(['2026-02-29', '2026-13-01', '28/12/2026', '2026-1-5', '2026-12-28T10:00:00Z', ''])(
+    'rifiuta "%s"',
+    (data) => {
+      expect(dataSchema.safeParse(data).success).toBe(false);
+    },
+  );
+});
+
+describe('dataDiCalendario', () => {
+  it('usa il giorno locale anche vicino alla mezzanotte', () => {
+    expect(dataDiCalendario(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05');
+    expect(dataDiCalendario(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+});
+
+describe('formattaData', () => {
+  it('mostra la data in formato italiano', () => {
+    expect(formattaData('2026-01-05')).toBe('05/01/2026');
+  });
+});

@@ -1,0 +1,116 @@
+import { z } from 'zod';
+import { dataSchema } from './date';
+import { importoCentSchema } from './denaro';
+import { partitaIvaSchema } from './partita-iva';
+
+const uidSchema = z.string().min(1);
+const idSchema = z.string().min(1);
+const testoSchema = z.string().trim().min(1);
+
+export const fonteSchema = z.enum(['contoComune', 'personale']);
+export type Fonte = z.infer<typeof fonteSchema>;
+
+export const origineSchema = z.enum(['manuale', 'scansione']);
+export type Origine = z.infer<typeof origineSchema>;
+
+// Famiglia
+
+export const famigliaSchema = z.object({
+  id: idSchema,
+  nome: testoSchema,
+  membri: z
+    .tuple([uidSchema, uidSchema])
+    .refine(([a, b]) => a !== b, { error: 'I due membri devono essere persone diverse' }),
+});
+export type Famiglia = z.infer<typeof famigliaSchema>;
+
+// Spesa
+
+const campiSpesa = {
+  data: dataSchema,
+  importoCent: importoCentSchema,
+  descrizione: testoSchema,
+  categoriaId: idSchema,
+  pagatoDa: uidSchema,
+  fonte: fonteSchema,
+  quote: z.record(uidSchema, z.int().nonnegative()),
+  origine: origineSchema,
+  fornitore: testoSchema.optional(),
+  partitaIva: partitaIvaSchema.optional(),
+  ivaCent: z.int().nonnegative().optional(),
+};
+
+const datiSpesaBase = z.object(campiSpesa);
+
+function verificaCoerenza(
+  spesa: z.infer<typeof datiSpesaBase>,
+  ctx: z.core.$RefinementCtx<unknown>,
+): void {
+  const segnala = (campo: string, message: string) =>
+    ctx.addIssue({ code: 'custom', path: [campo], message });
+
+  const importi = Object.values(spesa.quote);
+  if (importi.length !== 2) {
+    segnala('quote', 'Le quote devono essere due, una per ciascun partner');
+  }
+  if (importi.reduce((somma, quota) => somma + quota, 0) !== spesa.importoCent) {
+    segnala('quote', "La somma delle quote deve essere uguale all'importo");
+  }
+  if (!Object.hasOwn(spesa.quote, spesa.pagatoDa)) {
+    segnala('pagatoDa', 'Chi ha pagato deve avere una quota');
+  }
+  if (spesa.ivaCent !== undefined && spesa.ivaCent >= spesa.importoCent) {
+    segnala('ivaCent', "L'IVA deve essere minore dell'importo");
+  }
+}
+
+/** Dati di una spesa inseriti o convalidati dall'utente. */
+export const datiSpesaSchema = datiSpesaBase.superRefine(verificaCoerenza);
+export type DatiSpesa = z.infer<typeof datiSpesaSchema>;
+
+/** Spesa salvata, con id e campi tecnici. */
+export const spesaSchema = z
+  .object({
+    ...campiSpesa,
+    id: idSchema,
+    creatoDa: uidSchema,
+    creatoIl: z.date(),
+    modificatoIl: z.date(),
+  })
+  .superRefine(verificaCoerenza);
+export type Spesa = z.infer<typeof spesaSchema>;
+
+// Pareggio
+
+const campiPareggio = {
+  daUid: uidSchema,
+  aUid: uidSchema,
+  importoCent: importoCentSchema,
+  data: dataSchema,
+  nota: testoSchema.optional(),
+};
+
+const personeDiverse = (pareggio: { daUid: string; aUid: string }) =>
+  pareggio.daUid !== pareggio.aUid;
+const errorePersone = { error: 'Un pareggio avviene tra due persone diverse', path: ['aUid'] };
+
+export const datiPareggioSchema = z.object(campiPareggio).refine(personeDiverse, errorePersone);
+export type DatiPareggio = z.infer<typeof datiPareggioSchema>;
+
+export const pareggioSchema = z
+  .object({ ...campiPareggio, id: idSchema })
+  .refine(personeDiverse, errorePersone);
+export type Pareggio = z.infer<typeof pareggioSchema>;
+
+// Categoria
+
+export const datiCategoriaSchema = z.object({
+  nome: testoSchema,
+  colore: z.string().regex(/^#[0-9a-f]{6}$/i, { error: 'Colore non valido' }),
+  ordine: z.int().nonnegative(),
+  attiva: z.boolean(),
+});
+export type DatiCategoria = z.infer<typeof datiCategoriaSchema>;
+
+export const categoriaSchema = datiCategoriaSchema.extend({ id: idSchema });
+export type Categoria = z.infer<typeof categoriaSchema>;

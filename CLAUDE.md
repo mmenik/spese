@@ -18,7 +18,7 @@ App per la gestione delle spese di una coppia (due utenti, telefoni Android). So
 - Si salvano **solo i dati estratti e convalidati, mai le immagini**. La foto serve all'OCR e al riepilogo, poi va eliminata.
 - Archiviazione dei documenti e codice lato server sono rimandati a una parte successiva, che deciderà l'utente. Non predisporre codice, campi o cartelle per quel momento.
 
-Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app segnaposto (`apps/web`, `apps/mobile` con `android/` generato), i pacchetti `shared`, `firebase` e `ocr` vuoti e la configurazione Firebase con regole che negano tutto. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
+Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app segnaposto (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, i pacchetti `firebase` e `ocr` vuoti e la configurazione Firebase con regole che negano tutto. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
 
 ## Regole di dominio
 
@@ -167,11 +167,12 @@ Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un 
 4. **Scansione** (mobile): fotocamera e galleria, OCR locale, riepilogo con campi incerti evidenziati, convalida, salvataggio dei soli dati ed eliminazione della foto. *Fatto quando*: il flusso completo funziona sul telefono, anche offline, e non restano immagini salvate dall'app.
 5. **Web app**: elenco con filtri, modifica ed eliminazione, categorie, saldo e pareggi, grafici per mese, categoria e persona, export CSV, configurazione di Hosting. *Fatto quando*: tutte le funzioni sono utilizzabili sugli emulatori e il deploy è pronto da confermare.
 
-### Da chiedere all'utente prima della fase 2
+### Decisioni dell'utente per la fase 2
 
-- Elenco delle categorie usate oggi nell'Excel.
-- Conferma della ripartizione predefinita 50/50.
-- Serve importare lo storico dall'Excel?
+- Categorie iniziali: le 11 di `CATEGORIE_INIZIALI` in `packages/shared`.
+- Ripartizione predefinita 50/50 confermata.
+- Nessuna importazione dello storico dall'Excel.
+- Modifica ed eliminazione delle spese solo dalla web app; l'app mobile inserisce soltanto.
 
 ## Cosa non fare
 
