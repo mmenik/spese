@@ -5,7 +5,7 @@ import type { Pareggio, Spesa } from './schemi';
 export type Saldo = { creditore: string; debitore: string; importoCent: number } | null;
 
 type SpesaPerSaldo = Pick<Spesa, 'fonte' | 'pagatoDa' | 'quote'>;
-type PareggioPerSaldo = Pick<Pareggio, 'daUid' | 'aUid' | 'importoCent'>;
+type PareggioPerSaldo = Pick<Pareggio, 'da' | 'a' | 'importoCent'>;
 
 /**
  * Calcola il saldo tra i due partner.
@@ -32,10 +32,10 @@ export function calcolaSaldo(
   }
 
   for (const pareggio of pareggi) {
-    if (altroMembro(membri, pareggio.daUid) !== pareggio.aUid) {
+    if (altroMembro(membri, pareggio.da) !== pareggio.a) {
       throw new Error('Il pareggio non è tra i due partner');
     }
-    creditoPrimo += pareggio.daUid === primo ? pareggio.importoCent : -pareggio.importoCent;
+    creditoPrimo += pareggio.da === primo ? pareggio.importoCent : -pareggio.importoCent;
   }
 
   if (creditoPrimo === 0) return null;

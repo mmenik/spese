@@ -4,6 +4,8 @@ import { importoCentSchema } from './denaro';
 import { partitaIvaSchema } from './partita-iva';
 
 const uidSchema = z.string().min(1);
+/** Email di un membro. Che faccia parte della famiglia lo verificano le regole Firestore. */
+const personaSchema = z.string().min(1);
 const idSchema = z.string().min(1);
 const testoSchema = z.string().trim().min(1);
 
@@ -15,13 +17,22 @@ export type Origine = z.infer<typeof origineSchema>;
 
 // Famiglia
 
-export const famigliaSchema = z.object({
-  id: idSchema,
+/** Sempre in minuscolo: identifica una persona e si confronta con quella dell'account Google. */
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, { error: 'Email non valida' });
+
+export const datiFamigliaSchema = z.object({
   nome: testoSchema,
   membri: z
-    .tuple([uidSchema, uidSchema])
+    .tuple([emailSchema, emailSchema])
     .refine(([a, b]) => a !== b, { error: 'I due membri devono essere persone diverse' }),
 });
+export type DatiFamiglia = z.infer<typeof datiFamigliaSchema>;
+
+export const famigliaSchema = datiFamigliaSchema.extend({ id: idSchema });
 export type Famiglia = z.infer<typeof famigliaSchema>;
 
 // Spesa
@@ -31,9 +42,9 @@ const campiSpesa = {
   importoCent: importoCentSchema,
   descrizione: testoSchema,
   categoriaId: idSchema,
-  pagatoDa: uidSchema,
+  pagatoDa: personaSchema,
   fonte: fonteSchema,
-  quote: z.record(uidSchema, z.int().nonnegative()),
+  quote: z.record(personaSchema, z.int().nonnegative()),
   origine: origineSchema,
   fornitore: testoSchema.optional(),
   partitaIva: partitaIvaSchema.optional(),
@@ -83,16 +94,15 @@ export type Spesa = z.infer<typeof spesaSchema>;
 // Pareggio
 
 const campiPareggio = {
-  daUid: uidSchema,
-  aUid: uidSchema,
+  da: personaSchema,
+  a: personaSchema,
   importoCent: importoCentSchema,
   data: dataSchema,
   nota: testoSchema.optional(),
 };
 
-const personeDiverse = (pareggio: { daUid: string; aUid: string }) =>
-  pareggio.daUid !== pareggio.aUid;
-const errorePersone = { error: 'Un pareggio avviene tra due persone diverse', path: ['aUid'] };
+const personeDiverse = (pareggio: { da: string; a: string }) => pareggio.da !== pareggio.a;
+const errorePersone = { error: 'Un pareggio avviene tra due persone diverse', path: ['a'] };
 
 export const datiPareggioSchema = z.object(campiPareggio).refine(personeDiverse, errorePersone);
 export type DatiPareggio = z.infer<typeof datiPareggioSchema>;

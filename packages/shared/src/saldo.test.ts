@@ -7,9 +7,9 @@ const personale = (pagatoDa: string, anna: number, bruno: number) => ({
   pagatoDa,
   quote: { anna, bruno },
 });
-const pareggio = (daUid: string, aUid: string, importoCent: number) => ({
-  daUid,
-  aUid,
+const pareggio = (da: string, a: string, importoCent: number) => ({
+  da,
+  a,
   importoCent,
 });
 

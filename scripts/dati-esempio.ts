@@ -41,12 +41,12 @@ function prima(oggi: string, giorni: number): string {
   return istante.toISOString().slice(0, 10);
 }
 
-/** Spese e pareggi degli ultimi tre mesi, fino a `oggi` compreso. */
+/** Spese e pareggi degli ultimi tre mesi, fino a `oggi` compreso. `persone` sono le email. */
 export function datiDiEsempio(
-  uid: Record<Chi, string>,
+  persone: Record<Chi, string>,
   oggi: string,
 ): { spese: DatiSpesa[]; pareggi: DatiPareggio[] } {
-  const membri = [uid.uno, uid.due] as const;
+  const membri = [persone.uno, persone.due] as const;
 
   const spese: DatiSpesa[] = voci.map(
     ([giorniFa, importoCent, descrizione, categoriaId, chi, fonte]) => ({
@@ -54,9 +54,9 @@ export function datiDiEsempio(
       importoCent,
       descrizione,
       categoriaId,
-      pagatoDa: uid[chi],
+      pagatoDa: persone[chi],
       fonte,
-      quote: ripartisciAMeta(importoCent, membri, uid[chi]),
+      quote: ripartisciAMeta(importoCent, membri, persone[chi]),
       origine: 'manuale',
     }),
   );
@@ -67,9 +67,9 @@ export function datiDiEsempio(
     importoCent: 12200,
     descrizione: 'Piccolo elettrodomestico',
     categoriaId: 'casa',
-    pagatoDa: uid.uno,
+    pagatoDa: persone.uno,
     fonte: 'personale',
-    quote: { [uid.uno]: 8540, [uid.due]: 3660 },
+    quote: { [persone.uno]: 8540, [persone.due]: 3660 },
     origine: 'scansione',
     fornitore: 'Negozio Esempio',
     partitaIva: '12345678903',
@@ -78,8 +78,8 @@ export function datiDiEsempio(
 
   const pareggi: DatiPareggio[] = [
     {
-      daUid: uid.due,
-      aUid: uid.uno,
+      da: persone.due,
+      a: persone.uno,
       importoCent: 2000,
       data: prima(oggi, 30),
       nota: 'Bonifico di esempio',

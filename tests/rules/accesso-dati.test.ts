@@ -2,15 +2,19 @@ import { readFileSync } from 'node:fs';
 import {
   creaCategoria,
   creaCategorieIniziali,
+  creaFamiglia,
   creaPareggio,
   creaSpesa,
+  eliminaFamiglia,
   eliminaPareggio,
   eliminaSpesa,
   modificaCategoria,
+  FamigliaConMovimentiError,
+  modificaFamiglia,
   modificaPareggio,
   modificaSpesa,
   osservaCategorie,
-  osservaFamiglia,
+  osservaFamiglie,
   osservaPareggi,
   osservaSpese,
   osservaSpesePersonali,
@@ -25,9 +29,11 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  collection,
   disableNetwork,
   doc,
   enableNetwork,
+  getDocs,
   setDoc,
   type Firestore,
   type Unsubscribe,
@@ -37,22 +43,30 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 // Le funzioni di packages/firebase provate contro le regole vere.
 // Progetto diverso da firestore.test.ts: i due file girano in parallelo sullo stesso emulatore.
 const PROGETTO = 'demo-spese-dati';
+const ANNA = 'anna@example.com';
+const BRUNO = 'bruno@example.com';
+const CARLO = 'carlo@example.com';
 const DICEMBRE = { dal: '2026-12-01', al: '2026-12-31' };
+
+const F1: Famiglia = { id: 'f1', nome: 'Prova', membri: [ANNA, BRUNO] };
 
 let testEnv: RulesTestEnvironment;
 const daChiudere: Unsubscribe[] = [];
 
 // La libreria di test dichiara il vecchio tipo `compat`, ma l'istanza funziona con l'SDK modulare.
-const come = (uid: string) => testEnv.authenticatedContext(uid).firestore() as unknown as Firestore;
+const come = (uid: string) =>
+  testEnv
+    .authenticatedContext(uid, { email: `${uid}@example.com`, email_verified: true })
+    .firestore() as unknown as Firestore;
 
 const spesa = (modifica: Partial<DatiSpesa> = {}): DatiSpesa => ({
   data: '2026-12-28',
   importoCent: 1000,
   descrizione: 'Spesa di prova',
   categoriaId: 'altro',
-  pagatoDa: 'anna',
+  pagatoDa: ANNA,
   fonte: 'personale',
-  quote: { anna: 500, bruno: 500 },
+  quote: { [ANNA]: 500, [BRUNO]: 500 },
   origine: 'manuale',
   ...modifica,
 });
@@ -83,7 +97,7 @@ beforeEach(async () => {
   await testEnv.withSecurityRulesDisabled(async (contesto) => {
     await setDoc(doc(contesto.firestore(), 'famiglie/f1'), {
       nome: 'Prova',
-      membri: ['anna', 'bruno'],
+      membri: [ANNA, BRUNO],
     });
   });
 });
@@ -96,14 +110,59 @@ afterAll(async () => {
   await testEnv.cleanup();
 });
 
-it("trova la famiglia dell'utente, o null se non ne ha una", async () => {
-  const diAnna = ascolta<Famiglia | null>((o) => osservaFamiglia(come('anna'), 'anna', o));
-  const diCarlo = ascolta<Famiglia | null>((o) => osservaFamiglia(come('carlo'), 'carlo', o));
+it("trova le famiglie dell'utente, anche nessuna", async () => {
+  const diAnna = ascolta<Famiglia[]>((o) => osservaFamiglie(come('anna'), ANNA, o));
+  const diCarlo = ascolta<Famiglia[]>((o) => osservaFamiglie(come('carlo'), CARLO, o));
   await attendi(() => {
-    expect(diAnna.ultimo).toEqual({ id: 'f1', nome: 'Prova', membri: ['anna', 'bruno'] });
-    expect(diCarlo.ultimo).toBeNull();
+    expect(diAnna.ultimo).toEqual([F1]);
+    expect(diCarlo.ultimo).toEqual([]);
   });
 });
+
+it('crea, modifica ed elimina una famiglia con le sue categorie', async () => {
+  const carlo = come('carlo');
+  const vista = ascolta<Famiglia[]>((o) => osservaFamiglie(carlo, CARLO, o));
+
+  const id = await creaFamiglia(carlo, { nome: 'Nuova', membri: [CARLO, 'Dora@Example.com'] });
+  const creata: Famiglia = { id, nome: 'Nuova', membri: [CARLO, 'dora@example.com'] };
+  await attendi(() => expect(vista.ultimo).toEqual([creata]));
+
+  const cambiata: Famiglia = { id, nome: 'Rinominata', membri: [CARLO, 'elsa@example.com'] };
+  await modificaFamiglia(carlo, creata, cambiata);
+  await attendi(() => expect(vista.ultimo).toEqual([cambiata]));
+
+  await creaCategorieIniziali(carlo, id);
+  for (let ordine = 11; ordine < 40; ordine++) {
+    const dati = { nome: `Extra ${ordine}`, colore: '#757575', ordine, attiva: true };
+    await creaCategoria(carlo, id, dati).conferma;
+  }
+  await eliminaFamiglia(carlo, id);
+  await attendi(() => expect(vista.ultimo).toEqual([]));
+  await testEnv.withSecurityRulesDisabled(async (contesto) => {
+    const rimaste = await getDocs(collection(contesto.firestore(), `famiglie/${id}/categorie`));
+    expect(rimaste.size).toBe(0);
+  });
+});
+
+it.each(['spesa', 'pareggio'])(
+  'se la famiglia ha già movimenti (%s) si può solo rinominare',
+  async (tipo) => {
+    const anna = come('anna');
+    await (
+      tipo === 'spesa'
+        ? creaSpesa(anna, 'f1', 'anna', spesa())
+        : creaPareggio(anna, 'f1', { da: BRUNO, a: ANNA, importoCent: 500, data: '2026-12-28' })
+    ).conferma;
+
+    await expect(eliminaFamiglia(anna, 'f1')).rejects.toThrow(FamigliaConMovimentiError);
+    await expect(modificaFamiglia(anna, F1, { ...F1, membri: [ANNA, CARLO] })).rejects.toThrow(
+      FamigliaConMovimentiError,
+    );
+    await modificaFamiglia(anna, F1, { ...F1, nome: 'Rinominata' });
+    const vista = ascolta<Famiglia[]>((o) => osservaFamiglie(anna, ANNA, o));
+    await attendi(() => expect(vista.ultimo).toEqual([{ ...F1, nome: 'Rinominata' }]));
+  },
+);
 
 it('crea, modifica ed elimina una spesa, visibile anche al partner', async () => {
   const anna = come('anna');
@@ -176,7 +235,7 @@ it('senza rete mostra subito la spesa come da sincronizzare', async () => {
 it('gestisce i pareggi', async () => {
   const db = come('bruno');
   const vista = ascolta<Istantanea<Pareggio>>((o) => osservaPareggi(db, 'f1', o));
-  const dati = { daUid: 'bruno', aUid: 'anna', importoCent: 500, data: '2026-12-28' };
+  const dati = { da: BRUNO, a: ANNA, importoCent: 500, data: '2026-12-28' };
 
   const { id, conferma } = creaPareggio(db, 'f1', { ...dati, nota: 'Bonifico' });
   await conferma;

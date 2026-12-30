@@ -37,18 +37,48 @@ service cloud.firestore {
 
     // --- Famiglia ---
 
+    // Email dell'account, che identifica la persona nella famiglia. Deve essere
+    // verificata: altrimenti basterebbe dichiarare quella di un altro.
+    function emailIn(membri) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in membri;
+    }
+
+    function emailValida(valore) {
+      return valore is string
+        && valore == valore.lower()
+        && valore.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function famigliaValida(f) {
+      return f.keys().hasAll(['nome', 'membri'])
+        && f.keys().hasOnly(['nome', 'membri'])
+        && testo(f.nome)
+        && f.membri is list && f.membri.size() == 2
+        && emailValida(f.membri[0]) && emailValida(f.membri[1])
+        && f.membri[0] != f.membri[1];
+    }
+
     match /famiglie/{famigliaId} {
       // Per trovare la propria famiglia il client deve filtrare con
-      // where('membri', 'array-contains', uid).
-      // Creazione e modifica (membri compresi) solo dalla console.
-      allow read: if request.auth != null && request.auth.uid in resource.data.membri;
+      // where('membri', 'array-contains', email).
+      allow read, delete: if emailIn(resource.data.membri);
+      // Chi scrive resta sempre tra i membri: nessuno crea famiglie altrui o si chiude fuori.
+      // Le regole non possono sapere se ci sono già spese o pareggi: in quel caso
+      // è packages/firebase a impedire di cambiare i membri o eliminare la famiglia.
+      allow create: if famigliaValida(request.resource.data)
+        && emailIn(request.resource.data.membri);
+      allow update: if emailIn(resource.data.membri)
+        && famigliaValida(request.resource.data)
+        && emailIn(request.resource.data.membri);
 
       function membri() {
         return get(/databases/$(database)/documents/famiglie/$(famigliaId)).data.membri;
       }
 
       function eMembro() {
-        return request.auth != null && request.auth.uid in membri();
+        return emailIn(membri());
       }
 
       // --- Spese ---
@@ -99,12 +129,12 @@ service cloud.firestore {
       // --- Pareggi ---
 
       function pareggioValido(p) {
-        let obbligatori = ['daUid', 'aUid', 'importoCent', 'data'];
+        let obbligatori = ['da', 'a', 'importoCent', 'data'];
         return p.keys().hasAll(obbligatori)
           && p.keys().hasOnly(obbligatori.concat(['nota']))
-          && p.daUid in membri()
-          && p.aUid in membri()
-          && p.daUid != p.aUid
+          && p.da in membri()
+          && p.a in membri()
+          && p.da != p.a
           && importo(p.importoCent)
           && giorno(p.data)
           && (!('nota' in p) || testo(p.nota));
@@ -128,9 +158,11 @@ service cloud.firestore {
       }
 
       match /categorie/{categoriaId} {
-        // Niente eliminazione: le spese esistenti resterebbero senza categoria.
-        // Una categoria che non serve più si disattiva con `attiva: false`.
+        // Una categoria che non serve più si disattiva con `attiva: false`: eliminandola,
+        // le spese esistenti resterebbero senza. Si elimina solo insieme alla famiglia.
         allow read: if eMembro();
+        allow delete: if eMembro()
+          && !existsAfter(/databases/$(database)/documents/famiglie/$(famigliaId));
         allow create, update: if eMembro() && categoriaValida(request.resource.data);
       }
     }

@@ -59,16 +59,27 @@ describe('spesaSchema', () => {
 });
 
 it('rifiuta un pareggio con sé stessi', () => {
-  const pareggio = { daUid: 'anna', aUid: 'bruno', importoCent: 500, data: '2026-12-28' };
+  const pareggio = { da: 'anna', a: 'bruno', importoCent: 500, data: '2026-12-28' };
   expect(datiPareggioSchema.safeParse(pareggio).success).toBe(true);
-  expect(datiPareggioSchema.safeParse({ ...pareggio, aUid: 'anna' }).success).toBe(false);
+  expect(datiPareggioSchema.safeParse({ ...pareggio, a: 'anna' }).success).toBe(false);
 });
 
-it('richiede due membri diversi nella famiglia', () => {
-  const famiglia = { id: 'f1', nome: 'Prova', membri: ['anna', 'bruno'] };
-  expect(famigliaSchema.safeParse(famiglia).success).toBe(true);
-  expect(famigliaSchema.safeParse({ ...famiglia, membri: ['anna', 'anna'] }).success).toBe(false);
-  expect(famigliaSchema.safeParse({ ...famiglia, membri: ['anna'] }).success).toBe(false);
+describe('famigliaSchema', () => {
+  const famiglia = { id: 'f1', nome: 'Prova', membri: ['anna@example.com', 'bruno@example.com'] };
+  const conMembri = (...membri: string[]) => famigliaSchema.safeParse({ ...famiglia, membri });
+
+  it('porta le email in minuscolo e senza spazi', () => {
+    expect(conMembri(' Anna@Example.com ', 'bruno@example.com').data).toEqual(famiglia);
+  });
+
+  it.each([
+    ['la stessa persona, anche con maiuscole diverse', ['anna@example.com', 'ANNA@example.com']],
+    ['un solo membro', ['anna@example.com']],
+    ['tre membri', ['anna@example.com', 'bruno@example.com', 'carlo@example.com']],
+    ['email non valida', ['anna@example.com', 'bruno']],
+  ])('rifiuta: %s', (_caso, membri) => {
+    expect(conMembri(...membri).success).toBe(false);
+  });
 });
 
 it('ha categorie iniziali valide e senza id ripetuti', () => {

@@ -1,33 +1,23 @@
-import { IonButton, IonSpinner, IonText } from '@ionic/react';
+import { IonButton, IonText } from '@ionic/react';
 import type { Utente } from '@spese/firebase';
 import { disconnetti } from '../accesso';
 import { auth } from '../firebase';
-import { useFamiglia } from '../hooks/useFamiglia';
-import { InserimentoSpesa } from './InserimentoSpesa';
+import { SpeseFamiglia } from './SpeseFamiglia';
 
 export function Home({ utente }: { utente: Utente }) {
-  const { famiglia, errore } = useFamiglia(utente.uid);
-
   return (
     <>
-      <p>
-        Accesso effettuato come {utente.nome ?? utente.email ?? utente.uid}.
-        {famiglia && ` Famiglia: ${famiglia.nome}.`}
-      </p>
+      <p>Accesso effettuato come {utente.nome ?? utente.email ?? utente.uid}.</p>
 
-      {errore && (
+      {utente.email ? (
+        <SpeseFamiglia uid={utente.uid} email={utente.email} />
+      ) : (
         <p role="alert">
-          <IonText color="danger">Impossibile leggere i dati: {errore.message}</IonText>
+          <IonText color="danger">
+            Questo account non ha un&apos;email: serve per far parte di una famiglia.
+          </IonText>
         </p>
       )}
-      {!errore && famiglia === undefined && <IonSpinner aria-label="Caricamento" />}
-      {famiglia === null && (
-        <p>
-          Questo account non fa parte di nessuna famiglia. Va aggiunto dalla console Firebase con
-          questo identificativo: <code>{utente.uid}</code>
-        </p>
-      )}
-      {famiglia && <InserimentoSpesa key={famiglia.id} uid={utente.uid} famiglia={famiglia} />}
 
       <IonButton expand="block" fill="outline" onClick={() => void disconnetti(auth)}>
         Esci

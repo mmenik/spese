@@ -7,8 +7,8 @@ Rispondi, scrivi documentazione, commit e testi dell'interfaccia **in italiano**
 
 App per la gestione delle spese di una coppia (due utenti, telefoni Android). Sostituisce un foglio Excel.
 
-- **App mobile** (Android), volutamente minimale: scansione di uno scontrino, ricevuta o fattura con riepilogo dei dati estratti e convalida; inserimento manuale senza documento. Nient'altro.
-- **Web app**: gestione e visualizzazione dei dati (elenco, filtri, modifica, saldo, grafici, export CSV).
+- **App mobile** (Android), volutamente minimale: scansione di uno scontrino, ricevuta o fattura con riepilogo dei dati estratti e convalida; inserimento manuale senza documento. Nient'altro. È **personale**: le spese inserite risultano sempre pagate da chi ha fatto l'accesso.
+- **Web app**: gestione della famiglia (creazione, modifica, eliminazione), gestione e visualizzazione dei dati (elenco, filtri, inserimento e modifica, anche di chi ha pagato, saldo, grafici, export CSV).
 - I dati sono **condivisi tra i due partner** e sincronizzati tramite Firebase.
 
 ### Ambito della prima parte
@@ -18,10 +18,11 @@ App per la gestione delle spese di una coppia (due utenti, telefoni Android). So
 - Si salvano **solo i dati estratti e convalidati, mai le immagini**. La foto serve all'OCR e al riepilogo, poi va eliminata.
 - Archiviazione dei documenti e codice lato server sono rimandati a una parte successiva, che deciderà l'utente. Non predisporre codice, campi o cartelle per quel momento.
 
-Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app segnaposto (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, il pacchetto `firebase` con inizializzazione, converter, accesso ai dati e login Google (popup nella web app, nativo nell'app Android, non ancora provato su telefono), la gestione delle categorie nella web app, il pacchetto `ocr` vuoto, la configurazione Firebase, le regole Firestore con i relativi test e i dati di esempio per gli emulatori. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
+Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, il pacchetto `firebase` con inizializzazione, converter, accesso ai dati e login Google (popup nella web app, nativo nell'app Android, provato sull'emulatore), la gestione della famiglia e delle categorie nella web app, l'inserimento manuale nell'app mobile con salvataggio offline, il pacchetto `ocr` vuoto, la configurazione Firebase, le regole Firestore con i relativi test e i dati di esempio per gli emulatori. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
 
 ## Regole di dominio
 
+- **Chi ha pagato** (`pagatoDa`): nell'app mobile è sempre la persona che ha fatto l'accesso, senza possibilità di scelta; nella web app si sceglie e si può modificare. Il vincolo sta nelle interfacce: le regole Firestore non distinguono le due app e accettano entrambi i membri.
 - Ogni spesa ha una **fonte**: `contoComune` oppure `personale` (conto, carta o contanti di chi ha pagato).
 - Spesa dal **conto comune**: è già ripartita tra i due, **non modifica il saldo**.
 - Spesa da **fonte personale**: l'altro partner deve a chi ha pagato la propria quota. Ripartizione predefinita 50/50, modificabile sulla singola spesa.
@@ -96,25 +97,29 @@ Prima di considerare finito un lavoro: `lint`, `typecheck`, `test` e `build` dev
 - **Emulatori**: in `firebase.json` imposta `"host": "0.0.0.0"` per ciascuno, altrimenti non si raggiungono da fuori del container. Le porte sono in `.devcontainer/devcontainer.json`. Usa l'id progetto `demo-spese`: il prefisso `demo-` impedisce di toccare risorse reali. Servono solo gli emulatori Auth, Firestore e Hosting.
 - **Progetto Firebase reale**: nuovo e dedicato a quest'app (nome suggerito `ng-spese`), creato dall'utente. Non usare mai altri progetti Firebase del suo account: prima di ogni comando che tocca risorse reali controlla il progetto attivo con `firebase use`. La configurazione web sta in `.env.local`, fuori dal repository.
 - **Android**: il container non ha l'SDK Android e contiene solo un JRE. Qui si esegue `npm run android:sync`; l'APK si compila **sull'host** con Android Studio, aprendo `apps/mobile/android`. Non provare a compilare con Gradle nel container.
-- Fotocamera, login nativo e velocità dell'OCR si verificano solo su un **telefono reale**. Chiedi all'utente di provarli e non dichiararli funzionanti sulla base del solo browser.
+- **Verifica dell'app Android**: nelle fasi intermedie l'utente la prova sull'**emulatore di Android Studio** (immagine con Google Play); il **telefono reale** si prova nella fase 6. Non dichiarare nulla funzionante sulla base del solo browser; fino alla fase 6, fotocamera, login nativo e velocità dell'OCR restano da confermare sul telefono.
 
 ## Modello dati (Firestore)
 
 ```
-famiglie/{famigliaId}                 nome, membri: [uid, uid]
+famiglie/{famigliaId}                 nome, membri: [email, email]
   spese/{spesaId}
-  pareggi/{pareggioId}                daUid, aUid, importoCent, data, nota?
+  pareggi/{pareggioId}                da, a (email), importoCent, data, nota?
   categorie/{categoriaId}             nome, colore, ordine, attiva
 ```
 
-Campi di una spesa: `data`, `importoCent`, `descrizione`, `categoriaId`, `pagatoDa` (uid), `fonte`, `quote` (mappa uid -> centesimi, la somma è `importoCent`), `origine` (`manuale` | `scansione`), `fornitore?`, `partitaIva?`, `ivaCent?`, `creatoDa`, `creatoIl`, `modificatoIl`.
+Campi di una spesa: `data`, `importoCent`, `descrizione`, `categoriaId`, `pagatoDa` (email), `fonte`, `quote` (mappa email -> centesimi, la somma è `importoCent`), `origine` (`manuale` | `scansione`), `fornitore?`, `partitaIva?`, `ivaCent?`, `creatoDa` (uid), `creatoIl`, `modificatoIl`.
+
+Una persona si identifica con l'**email del suo account Google**, sempre in minuscolo. Una famiglia ha **due** membri e una persona usa **una sola** famiglia.
 
 Nessuna immagine nel database, nemmeno codificata in base64.
 
 ### Regole di sicurezza
 
-- Tutto negato per impostazione predefinita. Accesso solo a utenti autenticati il cui `uid` è in `membri` di quella famiglia. **Entrambi** i membri leggono e modificano le spese comuni: non isolare i dati per singolo utente.
-- Dal client non si può creare una famiglia né cambiare `membri`: la configurazione iniziale si fa dalla console o con uno script di amministrazione.
+- Tutto negato per impostazione predefinita. Accesso solo a utenti autenticati la cui email **verificata** è in `membri` di quella famiglia. **Entrambi** i membri leggono e modificano le spese comuni: non isolare i dati per singolo utente.
+- Qualsiasi account Google può creare una famiglia di cui fa parte; solo un membro la modifica o la elimina, e nessuno può togliere sé stesso. Si gestisce **solo dalla web app**.
+- Membri ed eliminazione sono bloccati se esistono spese o pareggi. Le regole non possono verificarlo: lo controlla `packages/firebase`.
+- Le regole non possono garantire una sola famiglia per persona (un estraneo potrebbe indicare un'email altrui): se ne risulta più di una, le app **non ne scelgono nessuna** e la web app permette di eliminare quella di troppo.
 - Le regole validano anche i dati: campi ammessi, tipi, `importoCent` intero positivo, `creatoDa == request.auth.uid` in creazione e immutabile dopo.
 - Ogni regola ha test sia del caso consentito sia di quello negato (utente anonimo, utente esterno alla famiglia).
 
@@ -165,16 +170,17 @@ Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un 
 
 1. **Scheletro**: workspaces, configurazione TypeScript/ESLint/Prettier/Vitest, app mobile e web che si avviano, `firebase.json` con emulatori, regole che negano tutto, `.env.example`, comandi sopra. Aggiungi a `.gitignore` `google-services.json`, `*.jks` e `*.keystore`. Allinea il README, che parla ancora di PWA, Storage e Cloud Functions. *Fatto quando*: tutti i comandi passano e le due app si aprono nel browser.
 2. **Modello dati**: tipi e schemi Zod, calcolo del saldo, converter, login Google, regole Firestore, dati di esempio per gli emulatori. *Fatto quando*: test di saldo e regole passano.
-3. **Inserimento manuale** (mobile): prima la pagina delle categorie nella web app (anticipata dalla fase 5), perché il modulo ne ha bisogno; poi login, modulo, salvataggio offline, primo APK. *Fatto quando*: una spesa inserita in modalità aereo si sincronizza al ritorno della rete, verificato dall'utente sul telefono.
-4. **Scansione** (mobile): fotocamera e galleria, OCR locale, riepilogo con campi incerti evidenziati, convalida, salvataggio dei soli dati ed eliminazione della foto. *Fatto quando*: il flusso completo funziona sul telefono, anche offline, e non restano immagini salvate dall'app.
-5. **Web app**: elenco con filtri, modifica ed eliminazione, categorie, saldo e pareggi, grafici per mese, categoria e persona, export CSV, configurazione di Hosting. *Fatto quando*: tutte le funzioni sono utilizzabili sugli emulatori e il deploy è pronto da confermare.
+3. **Inserimento manuale** (mobile): prima la pagina delle categorie nella web app (anticipata dalla fase 5), perché il modulo ne ha bisogno; poi login, modulo, salvataggio offline, primo APK. *Fatto quando*: una spesa inserita in modalità aereo si sincronizza al ritorno della rete, verificato dall'utente sull'emulatore.
+4. **Scansione** (mobile): fotocamera e galleria, OCR locale, riepilogo con campi incerti evidenziati, convalida, salvataggio dei soli dati ed eliminazione della foto. *Fatto quando*: il flusso completo funziona sull'emulatore, anche offline, e non restano immagini salvate dall'app.
+5. **Web app**: elenco con filtri, inserimento, modifica ed eliminazione, categorie, saldo e pareggi, grafici per mese, categoria e persona, export CSV, configurazione di Hosting. *Fatto quando*: tutte le funzioni sono utilizzabili sugli emulatori e il deploy è pronto da confermare.
+6. **Prova sul telefono reale** (mobile): installazione dell'APK, login nativo, inserimento manuale in modalità aereo con successiva sincronizzazione, scansione di documenti veri con fotocamera e galleria, qualità e velocità dell'OCR, eliminazione delle foto; poi le correzioni emerse. *Fatto quando*: l'utente conferma sul telefono che i due flussi funzionano, anche offline, e che non restano immagini salvate dall'app.
 
 ### Decisioni dell'utente per la fase 2
 
 - Categorie iniziali: le 11 di `CATEGORIE_INIZIALI` in `packages/shared`.
 - Ripartizione predefinita 50/50 confermata.
 - Nessuna importazione dello storico dall'Excel.
-- Modifica ed eliminazione delle spese solo dalla web app; l'app mobile inserisce soltanto.
+- Modifica ed eliminazione delle spese solo dalla web app; l'app mobile inserisce soltanto, e solo a nome di chi ha fatto l'accesso. La web app permette anche di aggiungerle, per entrambi.
 - Le categorie non si eliminano, si disattivano.
 
 ## Cosa non fare

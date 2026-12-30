@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { creaCategorieIniziali, creaPareggio, creaSpesa } from '@spese/firebase';
+import { creaCategorieIniziali, creaFamiglia, creaPareggio, creaSpesa } from '@spese/firebase';
 import { CATEGORIE_INIZIALI, dataDiCalendario } from '@spese/shared';
-import { doc, setDoc, type Firestore } from 'firebase/firestore';
+import type { Firestore } from 'firebase/firestore';
 import { datiDiEsempio, NOME_FAMIGLIA, PERSONE } from './dati-esempio';
 
 // Carica i dati di esempio negli emulatori: `npm run seed`, con `npm run emulators` avviato.
@@ -49,7 +49,9 @@ async function creaAccount({ chiave, nome, email }: (typeof PERSONE)[number]): P
 
 // Si riparte da zero: ciò che c'era negli emulatori viene cancellato.
 await chiamaAuth(`emulator/v1/projects/${PROGETTO}/accounts`, { method: 'DELETE' });
-const uid = { uno: await creaAccount(PERSONE[0]), due: await creaAccount(PERSONE[1]) };
+const [uno, due] = PERSONE;
+const uid = await creaAccount(uno);
+await creaAccount(due);
 
 const ambiente = await initializeTestEnvironment({
   projectId: PROGETTO,
@@ -58,23 +60,21 @@ const ambiente = await initializeTestEnvironment({
 try {
   await ambiente.clearFirestore();
 
-  // La famiglia non si può creare dal client: serve scavalcare le regole.
-  await ambiente.withSecurityRulesDisabled(async (contesto) => {
-    await setDoc(doc(contesto.firestore(), 'famiglie/esempio'), {
-      nome: NOME_FAMIGLIA,
-      membri: [uid.uno, uid.due],
-    });
-  });
-
-  // Tutto il resto passa dalle regole, come se lo scrivesse un membro.
+  // Tutto passa dalle regole, come se lo scrivesse un membro dalle app.
   // La libreria di test dichiara il vecchio tipo `compat`, ma l'istanza funziona con l'SDK modulare.
-  const db = ambiente.authenticatedContext(uid.uno).firestore() as unknown as Firestore;
+  const db = ambiente
+    .authenticatedContext(uid, { email: uno.email, email_verified: true })
+    .firestore() as unknown as Firestore;
 
-  await creaCategorieIniziali(db, 'esempio');
+  const famigliaId = await creaFamiglia(db, {
+    nome: NOME_FAMIGLIA,
+    membri: [uno.email, due.email],
+  });
+  await creaCategorieIniziali(db, famigliaId);
 
-  const { spese, pareggi } = datiDiEsempio(uid, dataDiCalendario());
-  for (const spesa of spese) await creaSpesa(db, 'esempio', uid.uno, spesa).conferma;
-  for (const pareggio of pareggi) await creaPareggio(db, 'esempio', pareggio).conferma;
+  const { spese, pareggi } = datiDiEsempio({ uno: uno.email, due: due.email }, dataDiCalendario());
+  for (const spesa of spese) await creaSpesa(db, famigliaId, uid, spesa).conferma;
+  for (const pareggio of pareggi) await creaPareggio(db, famigliaId, pareggio).conferma;
 
   console.log(
     `Caricati ${CATEGORIE_INIZIALI.length} categorie, ${spese.length} spese e ${pareggi.length} pareggi.`,

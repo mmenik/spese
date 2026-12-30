@@ -11,13 +11,20 @@ import {
 export interface Utente {
   uid: string;
   nome: string | null;
+  /** In minuscolo, come tra i membri di una famiglia. */
   email: string | null;
 }
 
 /** Chiama `onUtente` appena lo stato di accesso è noto e poi a ogni cambio. */
 export function osservaUtente(auth: Auth, onUtente: (utente: Utente | null) => void): () => void {
   return onAuthStateChanged(auth, (utente) => {
-    onUtente(utente && { uid: utente.uid, nome: utente.displayName, email: utente.email });
+    onUtente(
+      utente && {
+        uid: utente.uid,
+        nome: utente.displayName,
+        email: utente.email?.toLowerCase() ?? null,
+      },
+    );
   });
 }
 

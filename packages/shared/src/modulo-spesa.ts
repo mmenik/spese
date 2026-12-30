@@ -20,14 +20,14 @@ export type ErroriModuloSpesa = Partial<Record<keyof ValoriModuloSpesa, string>>
 export type EsitoModuloSpesa =
   { valido: true; dati: DatiSpesa } | { valido: false; errori: ErroriModuloSpesa };
 
-export function moduloSpesaVuoto(uid: string, oggi = dataDiCalendario()): ValoriModuloSpesa {
+export function moduloSpesaVuoto(persona: string, oggi = dataDiCalendario()): ValoriModuloSpesa {
   return {
     data: oggi,
     importo: '',
     descrizione: '',
     categoriaId: '',
     fonte: '',
-    pagatoDa: uid,
+    pagatoDa: persona,
     quotaAltro: '',
   };
 }

@@ -22,10 +22,12 @@ import {
 import { useState, type FormEvent } from 'react';
 
 interface Proprieta {
-  uid: string;
   membri: readonly [string, string];
   categorie: readonly Categoria[];
-  /** Vuoto per l'inserimento manuale, precompilato per la convalida di una scansione. */
+  /**
+   * Vuoto per l'inserimento manuale, precompilato per la convalida di una scansione.
+   * `pagatoDa` è sempre chi sta usando l'app: l'app mobile è personale e non lo fa cambiare.
+   */
   iniziali: ValoriModuloSpesa;
   origine: Origine;
   onSalva: (dati: DatiSpesa) => void;
@@ -42,10 +44,9 @@ function Errore({ testo }: { testo: string | undefined }) {
   );
 }
 
-export function ModuloSpesa({ uid, membri, categorie, iniziali, origine, onSalva }: Proprieta) {
+export function ModuloSpesa({ membri, categorie, iniziali, origine, onSalva }: Proprieta) {
   const [valori, setValori] = useState(iniziali);
   const [errori, setErrori] = useState<ErroriModuloSpesa>({});
-  const altro = membri.find((membro) => membro !== uid) ?? '';
 
   function imposta<K extends keyof ValoriModuloSpesa>(campo: K, valore: ValoriModuloSpesa[K]) {
     setValori((precedenti) => ({ ...precedenti, [campo]: valore }));
@@ -126,24 +127,11 @@ export function ModuloSpesa({ uid, membri, categorie, iniziali, origine, onSalva
         </IonSegment>
         <Errore testo={errori.fonte} />
 
-        <IonItem lines="none">
-          <IonLabel>Chi ha pagato</IonLabel>
-        </IonItem>
-        <IonSegment
-          value={valori.pagatoDa}
-          onIonChange={(e) => imposta('pagatoDa', String(e.detail.value ?? uid))}
-        >
-          <IonSegmentButton value={uid}>Io</IonSegmentButton>
-          <IonSegmentButton value={altro}>L&apos;altra persona</IonSegmentButton>
-        </IonSegment>
-
         {valori.fonte === 'personale' && (
           <>
             <IonItem>
               <IonInput
-                label={
-                  valori.pagatoDa === uid ? "Quota dell'altra persona (€)" : 'La mia quota (€)'
-                }
+                label="Quota dell'altra persona (€)"
                 labelPlacement="stacked"
                 inputmode="decimal"
                 placeholder="Metà"

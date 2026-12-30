@@ -7,7 +7,13 @@ import { useCategorie } from '../hooks/useCategorie';
 import { ModuloSpesa } from './ModuloSpesa';
 import { SpeseDaSincronizzare } from './SpeseDaSincronizzare';
 
-export function InserimentoSpesa({ uid, famiglia }: { uid: string; famiglia: Famiglia }) {
+interface Proprieta {
+  uid: string;
+  email: string;
+  famiglia: Famiglia;
+}
+
+export function InserimentoSpesa({ uid, email, famiglia }: Proprieta) {
   const { categorie, errore } = useCategorie(famiglia.id);
   // Cambiare chiave svuota il modulo dopo il salvataggio.
   const [numero, setNumero] = useState(0);
@@ -47,10 +53,9 @@ export function InserimentoSpesa({ uid, famiglia }: { uid: string; famiglia: Fam
       )}
       <ModuloSpesa
         key={numero}
-        uid={uid}
         membri={famiglia.membri}
         categorie={attive}
-        iniziali={moduloSpesaVuoto(uid)}
+        iniziali={moduloSpesaVuoto(email)}
         origine="manuale"
         onSalva={salva}
       />

@@ -20,14 +20,24 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
 
+const ANNA = 'anna@example.com';
+const BRUNO = 'bruno@example.com';
+const CARLO = 'carlo@example.com';
+const DORA = 'dora@example.com';
 const CREATO_IL = Timestamp.fromDate(new Date('2026-01-01T10:00:00Z'));
 
 let testEnv: RulesTestEnvironment;
 
-const come = (uid: string) => testEnv.authenticatedContext(uid).firestore();
+const emailDi = (uid: string) => `${uid}@example.com`;
+const come = (uid: string) =>
+  testEnv.authenticatedContext(uid, { email: emailDi(uid), email_verified: true }).firestore();
+const nonVerificato = () =>
+  testEnv.authenticatedContext('falsa', { email: ANNA, email_verified: false }).firestore();
+const senzaEmail = () => testEnv.authenticatedContext('anna').firestore();
 const anonimo = () => testEnv.unauthenticatedContext().firestore();
 
 const spesa = (modifica: DocumentData = {}): DocumentData => ({
@@ -35,9 +45,9 @@ const spesa = (modifica: DocumentData = {}): DocumentData => ({
   importoCent: 1001,
   descrizione: 'Spesa di prova',
   categoriaId: 'altro',
-  pagatoDa: 'anna',
+  pagatoDa: ANNA,
   fonte: 'personale',
-  quote: { anna: 501, bruno: 500 },
+  quote: { [ANNA]: 501, [BRUNO]: 500 },
   origine: 'manuale',
   creatoDa: 'anna',
   creatoIl: serverTimestamp(),
@@ -46,8 +56,8 @@ const spesa = (modifica: DocumentData = {}): DocumentData => ({
 });
 
 const pareggio = (modifica: DocumentData = {}): DocumentData => ({
-  daUid: 'bruno',
-  aUid: 'anna',
+  da: BRUNO,
+  a: ANNA,
   importoCent: 500,
   data: '2026-12-28',
   ...modifica,
@@ -77,8 +87,8 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (contesto) => {
     const db = contesto.firestore();
-    await setDoc(doc(db, 'famiglie/f1'), { nome: 'Prova', membri: ['anna', 'bruno'] });
-    await setDoc(doc(db, 'famiglie/f2'), { nome: 'Esterna', membri: ['carlo', 'dora'] });
+    await setDoc(doc(db, 'famiglie/f1'), { nome: 'Prova', membri: [ANNA, BRUNO] });
+    await setDoc(doc(db, 'famiglie/f2'), { nome: 'Esterna', membri: [CARLO, DORA] });
     await setDoc(
       doc(db, 'famiglie/f1/spese/s1'),
       spesa({ creatoIl: CREATO_IL, modificatoIl: CREATO_IL }),
@@ -116,6 +126,8 @@ describe.each(raccolte)('accesso a $nome', ({ nome, esistente, valido, modifica 
   it.each([
     ['un utente anonimo', anonimo],
     ["un utente esterno, membro di un'altra famiglia", () => come('carlo')],
+    ["un account con l'email di un membro, non verificata", nonVerificato],
+    ['un account senza email', senzaEmail],
   ])('nega tutto a %s', async (_chi, apri) => {
     const db = apri();
     await assertFails(getDoc(doc(db, documento)));
@@ -132,7 +144,7 @@ describe('famiglie', () => {
       const db = come(uid);
       await assertSucceeds(getDoc(doc(db, 'famiglie/f1')));
       const trovate = await assertSucceeds(
-        getDocs(query(collection(db, 'famiglie'), where('membri', 'array-contains', uid))),
+        getDocs(query(collection(db, 'famiglie'), where('membri', 'array-contains', emailDi(uid)))),
       );
       expect(trovate.docs.map((d) => d.id)).toEqual(['f1']);
     }
@@ -147,20 +159,89 @@ describe('famiglie', () => {
     await assertFails(getDocs(collection(come('anna'), 'famiglie')));
   });
 
-  it('nega creazione, modifica ed eliminazione anche ai membri', async () => {
-    const db = come('anna');
-    await assertFails(
-      setDoc(doc(db, 'famiglie/nuova'), { nome: 'Nuova', membri: ['anna', 'carlo'] }),
-    );
-    await assertFails(updateDoc(doc(db, 'famiglie/f1'), { membri: ['anna', 'carlo'] }));
-    await assertFails(updateDoc(doc(db, 'famiglie/f1'), { nome: 'Altro nome' }));
-    await assertFails(deleteDoc(doc(db, 'famiglie/f1')));
+  it("riconosce l'email anche se l'account la riporta con le maiuscole", async () => {
+    const db = testEnv
+      .authenticatedContext('anna', { email: 'Anna@Example.com', email_verified: true })
+      .firestore();
+    await assertSucceeds(getDoc(doc(db, 'famiglie/f1')));
   });
 
-  it('nega a un esterno di aggiungersi ai membri', async () => {
-    await assertFails(
-      updateDoc(doc(come('carlo'), 'famiglie/f1'), { membri: ['anna', 'bruno', 'carlo'] }),
-    );
+  const nuova = (modifica: DocumentData = {}) => ({
+    nome: 'Nuova',
+    membri: [ANNA, CARLO],
+    ...modifica,
+  });
+
+  it('consente di creare una famiglia di cui si fa parte', async () => {
+    await assertSucceeds(setDoc(doc(come('anna'), 'famiglie/nuova'), nuova()));
+  });
+
+  it.each([
+    ['un utente anonimo', anonimo],
+    ['chi non ne fa parte', () => come('bruno')],
+    ["chi ha un'email non verificata", nonVerificato],
+    ['un account senza email', senzaEmail],
+  ])('nega la creazione a %s', async (_chi, apri) => {
+    await assertFails(setDoc(doc(apri(), 'famiglie/nuova'), nuova()));
+  });
+
+  it.each<[string, DocumentData]>([
+    ['nome vuoto', { nome: ' ' }],
+    ['un solo membro', { membri: [ANNA] }],
+    ['tre membri', { membri: [ANNA, BRUNO, CARLO] }],
+    ['membri uguali', { membri: [ANNA, ANNA] }],
+    ['email con maiuscole', { membri: [ANNA, 'Carlo@example.com'] }],
+    ['email non valida', { membri: [ANNA, 'carlo'] }],
+    ['email con spazi', { membri: [ANNA, 'car lo@example.com'] }],
+    ['membro non testuale', { membri: [ANNA, 1] }],
+    ['membri non in elenco', { membri: { a: ANNA, b: CARLO } }],
+    ['campo non previsto', { extra: true }],
+  ])('rifiuta, in creazione e in modifica: %s', async (_caso, modifica) => {
+    const db = come('anna');
+    await assertFails(setDoc(doc(db, 'famiglie/nuova'), nuova(modifica)));
+    await assertFails(updateDoc(doc(db, 'famiglie/f1'), modifica));
+  });
+
+  it.each(['nome', 'membri'])('rifiuta se manca %s', async (campo) => {
+    await assertFails(setDoc(doc(come('anna'), 'famiglie/nuova'), senza(nuova(), campo)));
+  });
+
+  it('consente ai membri di rinominarla e di cambiare il partner', async () => {
+    await assertSucceeds(updateDoc(doc(come('bruno'), 'famiglie/f1'), { nome: 'Altro nome' }));
+    await assertSucceeds(updateDoc(doc(come('anna'), 'famiglie/f1'), { membri: [ANNA, CARLO] }));
+    await assertFails(getDoc(doc(come('bruno'), 'famiglie/f1')));
+  });
+
+  it('nega a un membro di togliere sé stesso', async () => {
+    await assertFails(updateDoc(doc(come('anna'), 'famiglie/f1'), { membri: [BRUNO, CARLO] }));
+  });
+
+  it.each([
+    ['un utente anonimo', anonimo],
+    ['un esterno', () => come('carlo')],
+    ["chi ha un'email non verificata", nonVerificato],
+  ])('nega modifica ed eliminazione a %s', async (_chi, apri) => {
+    const riferimento = doc(apri(), 'famiglie/f1');
+    await assertFails(updateDoc(riferimento, { nome: 'Altro nome' }));
+    await assertFails(updateDoc(riferimento, { membri: [ANNA, CARLO] }));
+    await assertFails(deleteDoc(riferimento));
+  });
+
+  it('consente a un membro di eliminarla', async () => {
+    await assertSucceeds(deleteDoc(doc(come('bruno'), 'famiglie/f1')));
+  });
+
+  it('consente di eliminare le categorie solo insieme alla famiglia', async () => {
+    const elimina = (uid: string, percorsi: string[]) => {
+      const db = come(uid);
+      const gruppo = writeBatch(db);
+      for (const percorso of percorsi) gruppo.delete(doc(db, percorso));
+      return gruppo.commit();
+    };
+    const tutto = ['famiglie/f1/categorie/c1', 'famiglie/f1'];
+    await assertFails(elimina('anna', ['famiglie/f1/categorie/c1']));
+    await assertFails(elimina('carlo', tutto));
+    await assertSucceeds(elimina('anna', tutto));
   });
 });
 
@@ -193,8 +274,8 @@ describe('dati di una spesa', () => {
   it.each<[string, DocumentData]>([
     ['campi facoltativi', { fornitore: 'Negozio', partitaIva: '12345678903', ivaCent: 100 }],
     ['conto comune da scansione', { fonte: 'contoComune', origine: 'scansione' }],
-    ["pagata dall'altro partner", { pagatoDa: 'bruno' }],
-    ['quota intera a uno solo', { quote: { anna: 0, bruno: 1001 } }],
+    ["pagata dall'altro partner", { pagatoDa: BRUNO }],
+    ['quota intera a uno solo', { quote: { [ANNA]: 0, [BRUNO]: 1001 } }],
     ['IVA zero', { ivaCent: 0 }],
     ['29 febbraio bisestile', { data: '2028-02-29' }],
     ['29 febbraio 2000', { data: '2000-02-29' }],
@@ -208,18 +289,18 @@ describe('dati di una spesa', () => {
 
   it.each<[string, DocumentData]>([
     ['campo non previsto', { immagine: 'data:image/png;base64,AAAA' }],
-    ['importo zero', { importoCent: 0, quote: { anna: 0, bruno: 0 } }],
-    ['importo negativo', { importoCent: -2, quote: { anna: -1, bruno: -1 } }],
-    ['importo decimale', { importoCent: 10.5, quote: { anna: 5.5, bruno: 5 } }],
+    ['importo zero', { importoCent: 0, quote: { [ANNA]: 0, [BRUNO]: 0 } }],
+    ['importo negativo', { importoCent: -2, quote: { [ANNA]: -1, [BRUNO]: -1 } }],
+    ['importo decimale', { importoCent: 10.5, quote: { [ANNA]: 5.5, [BRUNO]: 5 } }],
     ['importo come testo', { importoCent: '1001' }],
-    ['somma delle quote errata', { quote: { anna: 500, bruno: 500 } }],
-    ['quota negativa', { quote: { anna: 1101, bruno: -100 } }],
-    ['quote decimali', { quote: { anna: 500.5, bruno: 500.5 } }],
-    ['una sola quota', { quote: { anna: 1001 } }],
-    ['quota di un esterno', { quote: { anna: 501, carlo: 500 } }],
-    ['tre quote', { quote: { anna: 501, bruno: 500, carlo: 0 } }],
+    ['somma delle quote errata', { quote: { [ANNA]: 500, [BRUNO]: 500 } }],
+    ['quota negativa', { quote: { [ANNA]: 1101, [BRUNO]: -100 } }],
+    ['quote decimali', { quote: { [ANNA]: 500.5, [BRUNO]: 500.5 } }],
+    ['una sola quota', { quote: { [ANNA]: 1001 } }],
+    ['quota di un esterno', { quote: { [ANNA]: 501, [CARLO]: 500 } }],
+    ['tre quote', { quote: { [ANNA]: 501, [BRUNO]: 500, [CARLO]: 0 } }],
     ['quote non in una mappa', { quote: [501, 500] }],
-    ['pagata da un esterno', { pagatoDa: 'carlo' }],
+    ['pagata da un esterno', { pagatoDa: CARLO }],
     ['fonte sconosciuta', { fonte: 'altro' }],
     ['origine sconosciuta', { origine: 'altro' }],
     ['descrizione vuota', { descrizione: '  ' }],
@@ -256,7 +337,7 @@ describe('modifica di una spesa', () => {
 
   it("consente a un partner di correggere la spesa creata dall'altro", async () => {
     await assertSucceeds(
-      modifica('bruno', { importoCent: 2000, quote: { anna: 1000, bruno: 1000 } }),
+      modifica('bruno', { importoCent: 2000, quote: { [ANNA]: 1000, [BRUNO]: 1000 } }),
     );
   });
 
@@ -284,9 +365,9 @@ describe('dati di un pareggio', () => {
   });
 
   it.each<[string, DocumentData]>([
-    ['stessa persona', { aUid: 'bruno' }],
-    ['verso un esterno', { aUid: 'carlo' }],
-    ['da un esterno', { daUid: 'carlo' }],
+    ['stessa persona', { a: BRUNO }],
+    ['verso un esterno', { a: CARLO }],
+    ['da un esterno', { da: CARLO }],
     ['importo zero', { importoCent: 0 }],
     ['importo negativo', { importoCent: -500 }],
     ['importo decimale', { importoCent: 10.5 }],
