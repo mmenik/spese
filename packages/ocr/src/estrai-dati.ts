@@ -89,8 +89,8 @@ function importoVicino(righe: readonly string[], indice: number): Importo | unde
 
 // Totale
 
-// L'OCR confonde O con 0 e L con I o 1, e a volte spezza la parola.
-const TOTALE = 'T ?[O0] ?T ?A ?[LI1] ?E';
+// L'OCR confonde O con 0, L con I o 1, T con F, e a volte spezza la parola.
+const TOTALE = '[TF] ?[O0] ?T ?A ?[LI1] ?E';
 const IVA_INCLUSA = /\bI\.?V\.?A\.? ?(?:INCL|COMPR)/;
 const NON_TOTALE =
   /\bSUB|\bRESTO\b|\bCONTANT[EI]\b|\bSCONT|\bIMPONIBILE\b|\bPUNTI\b|\bARTICOLI\b|\bPEZZI\b|\bRISPARMI/;
@@ -121,7 +121,7 @@ function cercaTotale(righe: readonly string[]): CampoEstratto<number> | undefine
 
 // IVA
 
-const ETICHETTA_IVA = new RegExp(`\\b(?:DI CUI|${TOTALE}|TOT\\.?|IMPORTO) I\\.?V\\.?A\\b`);
+const ETICHETTA_IVA = new RegExp(`\\b(?:DI CU[IL]|${TOTALE}|TOT\\.?|IMPORTO) I\\.?V\\.?A\\b`);
 
 function cercaIva(
   righe: readonly string[],

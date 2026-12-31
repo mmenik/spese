@@ -70,6 +70,7 @@ describe('totale', () => {
     ['TOTALE EURO 12 , 50', 1250],
     ['TOTALE € 1.234,56', 123456],
     ['T0TALE 8,00', 800],
+    ['FOTALE COMPLESSIVO € 11,92', 1192],
     ['TOT ALE 8,00', 800],
     ['TOTALE (IVA INCLUSA) 8,00', 800],
     ['IMPORTO PAGATO 8,00', 800],
@@ -138,6 +139,10 @@ describe('data', () => {
 describe('IVA', () => {
   it('scarta un valore non minore del totale', () => {
     expect(estrai('TOTALE 10,00', 'DI CUI IVA 10,00').ivaCent).toBeUndefined();
+  });
+
+  it('legge «DI CUL IVA», come l’OCR può leggere la I', () => {
+    expect(estrai('TOTALE 12,20', 'DI CUL IVA 2,20').ivaCent).toEqual(alta(220));
   });
 
   it('segnala un’aliquota impossibile o un totale mancante', () => {
