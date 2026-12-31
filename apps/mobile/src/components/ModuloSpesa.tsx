@@ -20,6 +20,7 @@ import {
   type Origine,
   type ValoriModuloSpesa,
 } from '@spese/shared';
+import type { AvvisiModuloSpesa } from '@spese/ocr';
 import { useState, type FormEvent } from 'react';
 
 interface Proprieta {
@@ -31,7 +32,18 @@ interface Proprieta {
    */
   iniziali: ValoriModuloSpesa;
   origine: Origine;
+  /** Campi da far guardare con attenzione; l'avviso sparisce quando l'utente li modifica. */
+  avvisi?: AvvisiModuloSpesa;
   onSalva: (dati: DatiSpesa) => void;
+}
+
+function Avviso({ testo }: { testo: string | undefined }) {
+  if (!testo) return null;
+  return (
+    <IonNote>
+      <p className="ion-padding-start">{testo}</p>
+    </IonNote>
+  );
 }
 
 function Errore({ testo }: { testo: string | undefined }) {
@@ -45,14 +57,22 @@ function Errore({ testo }: { testo: string | undefined }) {
   );
 }
 
-export function ModuloSpesa({ membri, categorie, iniziali, origine, onSalva }: Proprieta) {
+export function ModuloSpesa(proprieta: Proprieta) {
+  const { membri, categorie, iniziali, origine, onSalva } = proprieta;
   const [valori, setValori] = useState(iniziali);
+  const [avvisi, setAvvisi] = useState(proprieta.avvisi ?? {});
   const [errori, setErrori] = useState<ErroriModuloSpesa>({});
 
   function imposta<K extends keyof ValoriModuloSpesa>(campo: K, valore: ValoriModuloSpesa[K]) {
     setValori((precedenti) => ({ ...precedenti, [campo]: valore }));
     setErrori((precedenti) => ({ ...precedenti, [campo]: undefined }));
+    // Ionic segnala un input anche quando il valore non cambia.
+    if (valore !== valori[campo]) {
+      setAvvisi((precedenti) => ({ ...precedenti, [campo]: undefined }));
+    }
   }
+
+  const evidenzia = (campo: keyof ValoriModuloSpesa) => (avvisi[campo] ? 'warning' : undefined);
 
   function invia(evento: FormEvent) {
     evento.preventDefault();
@@ -64,7 +84,7 @@ export function ModuloSpesa({ membri, categorie, iniziali, origine, onSalva }: P
   return (
     <form onSubmit={invia} noValidate>
       <IonList>
-        <IonItem>
+        <IonItem color={evidenzia('importo')}>
           <IonInput
             label="Importo (€)"
             labelPlacement="stacked"
@@ -74,8 +94,9 @@ export function ModuloSpesa({ membri, categorie, iniziali, origine, onSalva }: P
             onIonInput={(e) => imposta('importo', e.detail.value ?? '')}
           />
         </IonItem>
+        <Avviso testo={avvisi.importo} />
         <Errore testo={errori.importo} />
-        <IonItem>
+        <IonItem color={evidenzia('data')}>
           <IonInput
             label="Data"
             labelPlacement="stacked"
@@ -84,8 +105,9 @@ export function ModuloSpesa({ membri, categorie, iniziali, origine, onSalva }: P
             onIonInput={(e) => imposta('data', e.detail.value ?? '')}
           />
         </IonItem>
+        <Avviso testo={avvisi.data} />
         <Errore testo={errori.data} />
-        <IonItem>
+        <IonItem color={evidenzia('descrizione')}>
           <IonInput
             label="Descrizione"
             labelPlacement="stacked"
@@ -94,6 +116,7 @@ export function ModuloSpesa({ membri, categorie, iniziali, origine, onSalva }: P
             onIonInput={(e) => imposta('descrizione', e.detail.value ?? '')}
           />
         </IonItem>
+        <Avviso testo={avvisi.descrizione} />
         <Errore testo={errori.descrizione} />
         <IonItem>
           <IonSelect
@@ -141,6 +164,44 @@ export function ModuloSpesa({ membri, categorie, iniziali, origine, onSalva }: P
               />
             </IonItem>
             <Errore testo={errori.quotaAltro} />
+          </>
+        )}
+
+        {origine === 'scansione' && (
+          <>
+            <IonItem color={evidenzia('fornitore')}>
+              <IonInput
+                label="Fornitore (facoltativo)"
+                labelPlacement="stacked"
+                autocapitalize="words"
+                value={valori.fornitore}
+                onIonInput={(e) => imposta('fornitore', e.detail.value ?? '')}
+              />
+            </IonItem>
+            <Avviso testo={avvisi.fornitore} />
+            <Errore testo={errori.fornitore} />
+            <IonItem color={evidenzia('partitaIva')}>
+              <IonInput
+                label="Partita IVA (facoltativa)"
+                labelPlacement="stacked"
+                inputmode="numeric"
+                value={valori.partitaIva}
+                onIonInput={(e) => imposta('partitaIva', e.detail.value ?? '')}
+              />
+            </IonItem>
+            <Avviso testo={avvisi.partitaIva} />
+            <Errore testo={errori.partitaIva} />
+            <IonItem color={evidenzia('iva')}>
+              <IonInput
+                label="Di cui IVA (€, facoltativa)"
+                labelPlacement="stacked"
+                inputmode="decimal"
+                value={valori.iva}
+                onIonInput={(e) => imposta('iva', e.detail.value ?? '')}
+              />
+            </IonItem>
+            <Avviso testo={avvisi.iva} />
+            <Errore testo={errori.iva} />
           </>
         )}
       </IonList>

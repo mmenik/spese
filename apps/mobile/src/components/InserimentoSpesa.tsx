@@ -1,9 +1,10 @@
-import { IonSpinner, IonText, IonToast } from '@ionic/react';
+import { IonButton, IonProgressBar, IonSpinner, IonText, IonToast } from '@ionic/react';
 import { creaSpesa } from '@spese/firebase';
 import { formattaImporto, moduloSpesaVuoto, type DatiSpesa, type Famiglia } from '@spese/shared';
 import { useState } from 'react';
 import { db } from '../firebase';
 import { useCategorie } from '../hooks/useCategorie';
+import { useScansione } from '../hooks/useScansione';
 import { ModuloSpesa } from './ModuloSpesa';
 import { SpeseDaSincronizzare } from './SpeseDaSincronizzare';
 
@@ -19,6 +20,7 @@ export function InserimentoSpesa({ uid, email, famiglia }: Proprieta) {
   const [numero, setNumero] = useState(0);
   const [salvata, setSalvata] = useState<string | null>(null);
   const [rifiuto, setRifiuto] = useState<string | null>(null);
+  const { stato: scansione, avvia, annulla } = useScansione(email);
 
   function salva(dati: DatiSpesa) {
     const riepilogo = `${dati.descrizione}, ${formattaImporto(dati.importoCent)}`;
@@ -31,6 +33,7 @@ export function InserimentoSpesa({ uid, email, famiglia }: Proprieta) {
     });
     setSalvata(`Spesa salvata: ${riepilogo}`);
     setNumero((n) => n + 1);
+    annulla();
   }
 
   if (errore) {
@@ -51,14 +54,70 @@ export function InserimentoSpesa({ uid, email, famiglia }: Proprieta) {
           <IonText color="danger">{rifiuto}</IonText>
         </p>
       )}
-      <ModuloSpesa
-        key={numero}
-        membri={famiglia.membri}
-        categorie={attive}
-        iniziali={moduloSpesaVuoto(email)}
-        origine="manuale"
-        onSalva={salva}
-      />
+      {(scansione.fase === 'ferma' || scansione.fase === 'scelta') && (
+        <>
+          {scansione.fase === 'ferma' && scansione.errore && (
+            <p role="alert">
+              <IonText color="danger">{scansione.errore}</IonText>
+            </p>
+          )}
+          <IonButton
+            expand="block"
+            disabled={scansione.fase === 'scelta'}
+            onClick={() => void avvia('fotocamera')}
+          >
+            Fotografa un documento
+          </IonButton>
+          <IonButton
+            expand="block"
+            fill="outline"
+            disabled={scansione.fase === 'scelta'}
+            onClick={() => void avvia('galleria')}
+          >
+            Scegli dalla galleria
+          </IonButton>
+          <p>Oppure inserisci la spesa a mano.</p>
+          <ModuloSpesa
+            key={numero}
+            membri={famiglia.membri}
+            categorie={attive}
+            iniziali={moduloSpesaVuoto(email)}
+            origine="manuale"
+            onSalva={salva}
+          />
+        </>
+      )}
+      {scansione.fase === 'lettura' && (
+        <>
+          <p role="status">Lettura del documento in corso…</p>
+          <IonProgressBar value={scansione.avanzamento} />
+          <IonButton expand="block" fill="outline" onClick={annulla}>
+            Annulla
+          </IonButton>
+        </>
+      )}
+      {scansione.fase === 'convalida' && (
+        <>
+          <p>Controlla i dati letti, completa quelli mancanti e salva.</p>
+          <img
+            src={scansione.foto}
+            alt="Documento fotografato"
+            style={{ display: 'block', maxWidth: '100%', maxHeight: '40vh', margin: '0 auto' }}
+          />
+          <ModuloSpesa
+            key={scansione.foto}
+            membri={famiglia.membri}
+            categorie={attive}
+            iniziali={scansione.valori}
+            avvisi={scansione.avvisi}
+            origine="scansione"
+            onSalva={salva}
+          />
+          <IonButton expand="block" fill="outline" onClick={annulla}>
+            Annulla
+          </IonButton>
+        </>
+      )}
       <SpeseDaSincronizzare famigliaId={famiglia.id} />
       <IonToast
         isOpen={salvata !== null}

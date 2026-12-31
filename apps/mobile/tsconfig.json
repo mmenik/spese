@@ -11,5 +11,9 @@
     "types": ["vite/client"]
   },
   "include": ["src", "vite.config.ts", "capacitor.config.ts"],
-  "references": [{ "path": "../../packages/shared" }, { "path": "../../packages/firebase" }]
+  "references": [
+    { "path": "../../packages/shared" },
+    { "path": "../../packages/firebase" },
+    { "path": "../../packages/ocr" }
+  ]
 }

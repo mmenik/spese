@@ -54,3 +54,8 @@ export function leggiImporto(testo: string): number | null {
   const centesimi = Number(intero.replaceAll('.', '')) * 100 + Number(decimali.padEnd(2, '0'));
   return Number.isSafeInteger(centesimi) ? centesimi : null;
 }
+
+/** Importo come lo scriverebbe l'utente, per precompilare un campo: `1250` -> `12,50`. */
+export function importoPerModulo(importoCent: number): string {
+  return `${Math.floor(importoCent / 100)},${String(importoCent % 100).padStart(2, '0')}`;
+}

@@ -5,7 +5,6 @@ import { PaginaPrincipale } from './components/PaginaPrincipale';
 
 setupIonicReact();
 
-// La scansione arriva nella fase 4.
 export function App() {
   return (
     <IonApp>
