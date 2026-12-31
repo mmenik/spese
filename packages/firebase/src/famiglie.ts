@@ -34,7 +34,7 @@ export function osservaFamiglie(
   return osserva(richiesta, inFamiglia, {
     onDati: ({ elementi, dallaCache }) => {
       if (elementi.length === 0 && dallaCache) return;
-      onDati(elementi.map(({ id, nome, membri }) => ({ id, nome, membri })));
+      onDati(elementi.map(({ id, nome, membri, nomi }) => ({ id, nome, membri, nomi })));
     },
     onErrore,
   });
@@ -63,8 +63,9 @@ export async function modificaFamiglia(
   const validi = datiFamigliaSchema.parse(dati);
   const stessiMembri = validi.membri.every((email) => attuale.membri.includes(email));
   if (!stessiMembri) await richiediSenzaMovimenti(db, attuale.id);
-  // A parità di membri si scrive solo il nome, per non annullare un cambio fatto dal partner.
-  const modifiche = stessiMembri ? { nome: validi.nome } : validi;
+  // A parità di membri non si riscrivono, per non annullare un cambio fatto dal partner.
+  const { membri, ...senzaMembri } = validi;
+  const modifiche = stessiMembri ? senzaMembri : { ...senzaMembri, membri };
   await runTransaction(db, async (transazione) => {
     transazione.update(doc(db, 'famiglie', attuale.id), modifiche);
   });

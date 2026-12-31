@@ -1,5 +1,5 @@
 import { eliminaFamiglia, messaggioErroreFamiglia } from '@spese/firebase';
-import type { Famiglia } from '@spese/shared';
+import { nomeMembro, type Famiglia } from '@spese/shared';
 import {
   Alert,
   Box,
@@ -50,7 +50,11 @@ export function SchedaFamiglia({ email, famiglia }: { email: string; famiglia: F
         </Stack>
       </Stack>
       <Typography sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
-        {famiglia.membri.join(', ')}
+        {famiglia.membri
+          .map((membro) =>
+            famiglia.nomi?.[membro] ? `${nomeMembro(famiglia, membro)} (${membro})` : membro,
+          )
+          .join(', ')}
       </Typography>
       {errore && <Alert severity="error">{errore}</Alert>}
 

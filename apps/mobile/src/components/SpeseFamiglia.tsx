@@ -1,6 +1,8 @@
 import { IonSpinner, IonText } from '@ionic/react';
+import { nomeMembro } from '@spese/shared';
 import { useFamiglie } from '../hooks/useFamiglie';
 import { InserimentoSpesa } from './InserimentoSpesa';
+import { UltimiMovimenti } from './UltimiMovimenti';
 
 /** Le famiglie si creano e si modificano solo dalla web app. */
 export function SpeseFamiglia({ uid, email }: { uid: string; email: string }) {
@@ -37,10 +39,13 @@ export function SpeseFamiglia({ uid, email }: { uid: string; email: string }) {
 
   return (
     <>
+      <p>Ciao {nomeMembro(famiglia, email)}.</p>
       <p>
-        Famiglia: {famiglia.nome} ({famiglia.membri.join(', ')}).
+        Famiglia: {famiglia.nome} (
+        {famiglia.membri.map((membro) => nomeMembro(famiglia, membro)).join(', ')}).
       </p>
       <InserimentoSpesa key={famiglia.id} uid={uid} email={email} famiglia={famiglia} />
+      <UltimiMovimenti key={`movimenti-${famiglia.id}`} email={email} famiglia={famiglia} />
     </>
   );
 }

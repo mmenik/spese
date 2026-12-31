@@ -202,6 +202,20 @@ describe('famiglie', () => {
     await assertFails(updateDoc(doc(db, 'famiglie/f1'), modifica));
   });
 
+  it('consente i nomi dei membri', async () => {
+    const nomi = { [ANNA]: 'Anna', [BRUNO]: 'Bruno' };
+    await assertSucceeds(updateDoc(doc(come('anna'), 'famiglie/f1'), { nomi }));
+  });
+
+  it.each([
+    ['nome di un estraneo', { [CARLO]: 'Carlo' }],
+    ['nome vuoto', { [ANNA]: ' ' }],
+    ['nome non testuale', { [BRUNO]: 1 }],
+    ['nomi non in mappa', ['Anna', 'Bruno']],
+  ])('rifiuta: %s', async (_caso, nomi) => {
+    await assertFails(updateDoc(doc(come('anna'), 'famiglie/f1'), { nomi }));
+  });
+
   it.each(['nome', 'membri'])('rifiuta se manca %s', async (campo) => {
     await assertFails(setDoc(doc(come('anna'), 'famiglie/nuova'), senza(nuova(), campo)));
   });

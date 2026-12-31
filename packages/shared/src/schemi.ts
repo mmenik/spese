@@ -24,16 +24,30 @@ export const emailSchema = z
   .toLowerCase()
   .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, { error: 'Email non valida' });
 
-export const datiFamigliaSchema = z.object({
+const campiFamiglia = {
   nome: testoSchema,
   membri: z
     .tuple([emailSchema, emailSchema])
     .refine(([a, b]) => a !== b, { error: 'I due membri devono essere persone diverse' }),
-});
+  /** Nome da mostrare per ogni email. Manca nelle famiglie create senza. */
+  nomi: z.record(emailSchema, testoSchema).optional(),
+};
+
+const nomiDeiMembri = (famiglia: { membri: string[]; nomi?: Record<string, string> }) =>
+  Object.keys(famiglia.nomi ?? {}).every((email) => famiglia.membri.includes(email));
+const erroreNomi = { error: 'I nomi devono riferirsi ai membri', path: ['nomi'] };
+
+export const datiFamigliaSchema = z.object(campiFamiglia).refine(nomiDeiMembri, erroreNomi);
 export type DatiFamiglia = z.infer<typeof datiFamigliaSchema>;
 
-export const famigliaSchema = datiFamigliaSchema.extend({ id: idSchema });
+export const famigliaSchema = z
+  .object({ ...campiFamiglia, id: idSchema })
+  .refine(nomiDeiMembri, erroreNomi);
 export type Famiglia = z.infer<typeof famigliaSchema>;
+
+/** Il nome scelto per un membro, oppure la sua email se non è stato indicato. */
+export const nomeMembro = (famiglia: Pick<Famiglia, 'nomi'>, email: string): string =>
+  famiglia.nomi?.[email] ?? email;
 
 // Spesa
 

@@ -7,8 +7,6 @@ import { SpeseFamiglia } from './SpeseFamiglia';
 export function Home({ utente }: { utente: Utente }) {
   return (
     <>
-      <p>Accesso effettuato come {utente.nome ?? utente.email ?? utente.uid}.</p>
-
       {utente.email ? (
         <SpeseFamiglia uid={utente.uid} email={utente.email} />
       ) : (

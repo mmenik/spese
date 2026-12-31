@@ -24,10 +24,18 @@ interface Props {
 export function DialogoFamiglia({ email, famiglia, onChiudi }: Props) {
   const [nome, setNome] = useState(famiglia?.nome ?? '');
   const [altra, setAltra] = useState(famiglia?.membri.find((membro) => membro !== email) ?? '');
+  const [mioNome, setMioNome] = useState(famiglia?.nomi?.[email] ?? '');
+  const [suoNome, setSuoNome] = useState(
+    () => famiglia?.nomi?.[famiglia.membri.find((membro) => membro !== email) ?? ''] ?? '',
+  );
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
 
-  const esito = datiFamigliaSchema.safeParse({ nome, membri: [email, altra] });
+  const esito = datiFamigliaSchema.safeParse({
+    nome,
+    membri: [email, altra],
+    nomi: { [email]: mioNome, [altra.trim().toLowerCase()]: suoNome },
+  });
   const stessaPersona = emailSchema.safeParse(altra).data === email;
 
   function salva(evento: SubmitEvent) {
@@ -61,6 +69,13 @@ export function DialogoFamiglia({ email, famiglia, onChiudi }: Props) {
             />
             <TextField label="La tua email" value={email} disabled />
             <TextField
+              label="Il tuo nome"
+              value={mioNome}
+              onChange={(evento) => setMioNome(evento.target.value)}
+              helperText="I nomi compaiono nell'app al posto delle email."
+              required
+            />
+            <TextField
               label="Email dell'altra persona"
               type="email"
               value={altra}
@@ -71,6 +86,12 @@ export function DialogoFamiglia({ email, famiglia, onChiudi }: Props) {
                   ? 'Deve essere diversa dalla tua.'
                   : 'Quella del suo account Google. Si può cambiare finché non ci sono spese.'
               }
+              required
+            />
+            <TextField
+              label="Nome dell'altra persona"
+              value={suoNome}
+              onChange={(evento) => setSuoNome(evento.target.value)}
               required
             />
           </Stack>

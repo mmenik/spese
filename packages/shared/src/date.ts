@@ -11,6 +11,13 @@ export function dataDiCalendario(istante: Date = new Date()): string {
   return `${anno}-${mese}-${giorno}`;
 }
 
+/** Gli ultimi 7 giorni, `oggi` compreso. Estremi `AAAA-MM-GG` inclusi. */
+export function ultimaSettimana(oggi: string): { dal: string; al: string } {
+  const inizio = new Date(`${dataSchema.parse(oggi)}T00:00:00Z`);
+  inizio.setUTCDate(inizio.getUTCDate() - 6);
+  return { dal: inizio.toISOString().slice(0, 10), al: oggi };
+}
+
 // La stringa viene letta e mostrata in UTC, così il giorno non cambia con il fuso.
 const formatoData = new Intl.DateTimeFormat('it-IT', {
   day: '2-digit',

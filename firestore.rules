@@ -53,11 +53,20 @@ service cloud.firestore {
 
     function famigliaValida(f) {
       return f.keys().hasAll(['nome', 'membri'])
-        && f.keys().hasOnly(['nome', 'membri'])
+        && f.keys().hasOnly(['nome', 'membri', 'nomi'])
         && testo(f.nome)
         && f.membri is list && f.membri.size() == 2
         && emailValida(f.membri[0]) && emailValida(f.membri[1])
-        && f.membri[0] != f.membri[1];
+        && f.membri[0] != f.membri[1]
+        && (!('nomi' in f) || nomiValidi(f.nomi, f.membri));
+    }
+
+    // Nome da mostrare, facoltativo, solo per le email dei membri.
+    function nomiValidi(nomi, membri) {
+      return nomi is map
+        && nomi.keys().hasOnly(membri)
+        && (!(membri[0] in nomi) || testo(nomi[membri[0]]))
+        && (!(membri[1] in nomi) || testo(nomi[membri[1]]));
     }
 
     match /famiglie/{famigliaId} {

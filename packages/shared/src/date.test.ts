@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dataDiCalendario, dataSchema, formattaData } from './date';
+import { dataDiCalendario, dataSchema, formattaData, ultimaSettimana } from './date';
 
 describe('dataSchema', () => {
   it.each(['2026-12-28', '2028-02-29'])('accetta %s', (data) => {
@@ -18,6 +18,17 @@ describe('dataDiCalendario', () => {
   it('usa il giorno locale anche vicino alla mezzanotte', () => {
     expect(dataDiCalendario(new Date(2026, 0, 5, 0, 1))).toBe('2026-01-05');
     expect(dataDiCalendario(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+});
+
+describe('ultimaSettimana', () => {
+  it.each([
+    ['2026-12-30', '2026-12-24'],
+    ['2027-01-03', '2026-12-28'],
+    ['2028-03-01', '2028-02-24'],
+    ['2026-03-30', '2026-03-24'],
+  ])('al %s parte dal %s', (oggi, dal) => {
+    expect(ultimaSettimana(oggi)).toEqual({ dal, al: oggi });
   });
 });
 

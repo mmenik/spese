@@ -69,6 +69,7 @@ try {
   const famigliaId = await creaFamiglia(db, {
     nome: NOME_FAMIGLIA,
     membri: [uno.email, due.email],
+    nomi: { [uno.email]: uno.nome, [due.email]: due.nome },
   });
   await creaCategorieIniziali(db, famigliaId);
 

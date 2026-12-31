@@ -5,6 +5,7 @@ import {
   datiPareggioSchema,
   datiSpesaSchema,
   famigliaSchema,
+  nomeMembro,
   spesaSchema,
 } from './schemi';
 
@@ -79,6 +80,19 @@ describe('famigliaSchema', () => {
     ['email non valida', ['anna@example.com', 'bruno']],
   ])('rifiuta: %s', (_caso, membri) => {
     expect(conMembri(...membri).success).toBe(false);
+  });
+
+  it('accetta i nomi dei membri e mostra l’email se il nome manca', () => {
+    const esito = famigliaSchema.parse({ ...famiglia, nomi: { 'anna@example.com': ' Anna ' } });
+    expect(nomeMembro(esito, 'anna@example.com')).toBe('Anna');
+    expect(nomeMembro(esito, 'bruno@example.com')).toBe('bruno@example.com');
+  });
+
+  it.each([
+    ['nome di un estraneo', { 'carlo@example.com': 'Carlo' }],
+    ['nome vuoto', { 'anna@example.com': ' ' }],
+  ])('rifiuta: %s', (_caso, nomi) => {
+    expect(famigliaSchema.safeParse({ ...famiglia, nomi }).success).toBe(false);
   });
 });
 

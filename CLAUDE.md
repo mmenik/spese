@@ -7,7 +7,7 @@ Rispondi, scrivi documentazione, commit e testi dell'interfaccia **in italiano**
 
 App per la gestione delle spese di una coppia (due utenti, telefoni Android). Sostituisce un foglio Excel.
 
-- **App mobile** (Android), volutamente minimale: scansione di uno scontrino, ricevuta o fattura con riepilogo dei dati estratti e convalida; inserimento manuale senza documento. Nient'altro. È **personale**: le spese inserite risultano sempre pagate da chi ha fatto l'accesso.
+- **App mobile** (Android), volutamente minimale: scansione di uno scontrino, ricevuta o fattura con riepilogo dei dati estratti e convalida; inserimento manuale senza documento; elenco **in sola lettura** delle spese della famiglia degli ultimi 7 giorni. Nient'altro. È **personale**: le spese inserite risultano sempre pagate da chi ha fatto l'accesso.
 - **Web app**: gestione della famiglia (creazione, modifica, eliminazione), gestione e visualizzazione dei dati (elenco, filtri, inserimento e modifica, anche di chi ha pagato, saldo, grafici, export CSV).
 - I dati sono **condivisi tra i due partner** e sincronizzati tramite Firebase.
 
@@ -18,7 +18,7 @@ App per la gestione delle spese di una coppia (due utenti, telefoni Android). So
 - Si salvano **solo i dati estratti e convalidati, mai le immagini**. La foto serve all'OCR e al riepilogo, poi va eliminata.
 - Archiviazione dei documenti e codice lato server sono rimandati a una parte successiva, che deciderà l'utente. Non predisporre codice, campi o cartelle per quel momento.
 
-Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, il pacchetto `firebase` con inizializzazione, converter, accesso ai dati e login Google (popup nella web app, nativo nell'app Android, provato sull'emulatore), la gestione della famiglia e delle categorie nella web app, l'inserimento manuale nell'app mobile con salvataggio offline, il pacchetto `ocr` vuoto, la configurazione Firebase, le regole Firestore con i relativi test e i dati di esempio per gli emulatori. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
+Stato attuale: esistono il devcontainer, la configurazione di base del monorepo (workspaces, TypeScript, ESLint, Prettier, Vitest), le due app (`apps/web`, `apps/mobile` con `android/` generato), il pacchetto `shared` con schemi, denaro, date, saldo e categorie iniziali, il pacchetto `firebase` con inizializzazione, converter, accesso ai dati e login Google (popup nella web app, nativo nell'app Android, provato sull'emulatore), la gestione della famiglia e delle categorie nella web app, l'inserimento manuale nell'app mobile con salvataggio offline e l'elenco delle spese dell'ultima settimana, il pacchetto `ocr` vuoto, la configurazione Firebase, le regole Firestore con i relativi test e i dati di esempio per gli emulatori. Il resto di questo file è il progetto da realizzare, a fasi. Aggiorna questo file quando la realtà cambia.
 
 ## Regole di dominio
 
@@ -102,7 +102,7 @@ Prima di considerare finito un lavoro: `lint`, `typecheck`, `test` e `build` dev
 ## Modello dati (Firestore)
 
 ```
-famiglie/{famigliaId}                 nome, membri: [email, email]
+famiglie/{famigliaId}                 nome, membri: [email, email], nomi? (email -> nome da mostrare)
   spese/{spesaId}
   pareggi/{pareggioId}                da, a (email), importoCent, data, nota?
   categorie/{categoriaId}             nome, colore, ordine, attiva
@@ -180,7 +180,7 @@ Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un 
 - Categorie iniziali: le 11 di `CATEGORIE_INIZIALI` in `packages/shared`.
 - Ripartizione predefinita 50/50 confermata.
 - Nessuna importazione dello storico dall'Excel.
-- Modifica ed eliminazione delle spese solo dalla web app; l'app mobile inserisce soltanto, e solo a nome di chi ha fatto l'accesso. La web app permette anche di aggiungerle, per entrambi.
+- Modifica ed eliminazione delle spese solo dalla web app; l'app mobile inserisce soltanto, e solo a nome di chi ha fatto l'accesso; mostra in sola lettura le spese dell'ultima settimana, di entrambi. La web app permette anche di aggiungerle, per entrambi.
 - Le categorie non si eliminano, si disattivano.
 
 ## Cosa non fare
@@ -190,7 +190,7 @@ Procedi **una fase alla volta**, in ordine. Prima di scrivere codice proponi un 
 - Nessun dato personale nel repository: niente nomi, email, uid, scontrini o spese reali. Per i test usa testi e immagini inventati.
 - Non eseguire `firebase deploy`, né scrivere su un progetto Firebase reale, senza richiesta esplicita dell'utente.
 - Non allentare le regole di sicurezza per far funzionare qualcosa (mai `allow read, write: if true`).
-- Non aggiungere funzioni all'app mobile oltre alle due previste: il resto va nella web app.
+- Non aggiungere funzioni all'app mobile oltre a quelle previste (scansione, inserimento manuale, elenco in sola lettura dell'ultima settimana): il resto va nella web app.
 - Non usare Cloud Storage, Cloud Functions o altri servizi che richiedono il piano Blaze.
 - Non aggiungere iOS, altri backend, servizi a pagamento o dipendenze pesanti senza chiedere.
 - Non saltare o disattivare test per far passare una verifica.
