@@ -8,7 +8,7 @@ import {
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { inSpesa, perCreazione, perModifica } from './converter';
+import { inSpesa, perCreazione } from './converter';
 import { osserva, type ConStato, type Istantanea, type Osservatore } from './osserva';
 import { crea, elimina, modifica, percorso, type Scrittura } from './scrittura';
 
@@ -124,7 +124,7 @@ export function modificaSpesa(
   dati: DatiSpesa,
 ): Scrittura {
   return modifica(db, famigliaId, 'spese', spesaId, {
-    ...perModifica(datiSpesaSchema.parse(dati), ['fornitore', 'partitaIva', 'ivaCent']),
+    ...perCreazione(datiSpesaSchema.parse(dati)),
     modificatoIl: serverTimestamp(),
   });
 }

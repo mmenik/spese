@@ -14,22 +14,6 @@ const componi = (modifiche: Partial<ValoriModuloSpesa> = {}) =>
   componiSpesa({ ...compilato, ...modifiche }, membri, 'manuale');
 
 describe('componiSpesa', () => {
-  it('include fornitore, partita IVA e IVA solo se indicati', () => {
-    expect(
-      componi({ fornitore: ' Bottega ', partitaIva: '123 456 789 03', iva: '1,80' }),
-    ).toMatchObject({
-      valido: true,
-      dati: { fornitore: 'Bottega', partitaIva: '12345678903', ivaCent: 180 },
-    });
-  });
-
-  it('rifiuta una partita IVA sbagliata e un’IVA non minore dell’importo', () => {
-    expect(componi({ partitaIva: '12345678900', iva: '10,01' })).toMatchObject({
-      valido: false,
-      errori: { partitaIva: expect.any(String), iva: expect.any(String) },
-    });
-  });
-
   it('ripartisce a metà e lascia il resto a chi ha pagato', () => {
     expect(componi()).toEqual({
       valido: true,

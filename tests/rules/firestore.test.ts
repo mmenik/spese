@@ -286,11 +286,9 @@ describe('dati di una spesa', () => {
   const crea = (dati: DocumentData) => setDoc(doc(come('anna'), 'famiglie/f1/spese/nuova'), dati);
 
   it.each<[string, DocumentData]>([
-    ['campi facoltativi', { fornitore: 'Negozio', partitaIva: '12345678903', ivaCent: 100 }],
     ['conto comune da scansione', { fonte: 'contoComune', origine: 'scansione' }],
     ["pagata dall'altro partner", { pagatoDa: BRUNO }],
     ['quota intera a uno solo', { quote: { [ANNA]: 0, [BRUNO]: 1001 } }],
-    ['IVA zero', { ivaCent: 0 }],
     ['29 febbraio bisestile', { data: '2028-02-29' }],
     ['29 febbraio 2000', { data: '2000-02-29' }],
   ])('accetta: %s', async (_caso, modifica) => {
@@ -303,6 +301,9 @@ describe('dati di una spesa', () => {
 
   it.each<[string, DocumentData]>([
     ['campo non previsto', { immagine: 'data:image/png;base64,AAAA' }],
+    ['fornitore', { fornitore: 'Negozio' }],
+    ['partita IVA', { partitaIva: '12345678903' }],
+    ['IVA', { ivaCent: 100 }],
     ['importo zero', { importoCent: 0, quote: { [ANNA]: 0, [BRUNO]: 0 } }],
     ['importo negativo', { importoCent: -2, quote: { [ANNA]: -1, [BRUNO]: -1 } }],
     ['importo decimale', { importoCent: 10.5, quote: { [ANNA]: 5.5, [BRUNO]: 5 } }],
@@ -327,13 +328,6 @@ describe('dati di una spesa', () => {
     ['29 febbraio non bisestile', { data: '2026-02-29' }],
     ['29 febbraio 2100', { data: '2100-02-29' }],
     ['mese 13', { data: '2026-13-01' }],
-    ['fornitore vuoto', { fornitore: '' }],
-    ['fornitore nullo', { fornitore: null }],
-    ['partita IVA con controllo errato', { partitaIva: '12345678901' }],
-    ['partita IVA corta', { partitaIva: '1234567890' }],
-    ['partita IVA di soli zeri', { partitaIva: '00000000000' }],
-    ['IVA pari al totale', { ivaCent: 1001 }],
-    ['IVA negativa', { ivaCent: -1 }],
     ['creatoDa di un altro', { creatoDa: 'bruno' }],
     ['creatoIl scelto dal client', { creatoIl: CREATO_IL }],
     ['modificatoIl scelto dal client', { modificatoIl: CREATO_IL }],

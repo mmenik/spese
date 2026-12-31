@@ -61,7 +61,7 @@ export function datiDiEsempio(
     }),
   );
 
-  // Una spesa da scansione, con tutti i campi facoltativi e una ripartizione diversa da 50/50.
+  // Una spesa da scansione, con una ripartizione diversa da 50/50.
   spese.push({
     data: prima(oggi, 3),
     importoCent: 12200,
@@ -71,9 +71,6 @@ export function datiDiEsempio(
     fonte: 'personale',
     quote: { [persone.uno]: 8540, [persone.due]: 3660 },
     origine: 'scansione',
-    fornitore: 'Negozio Esempio',
-    partitaIva: '12345678903',
-    ivaCent: 2200,
   });
 
   const pareggi: DatiPareggio[] = [

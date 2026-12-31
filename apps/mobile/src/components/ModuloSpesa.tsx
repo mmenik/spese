@@ -168,44 +168,6 @@ export function ModuloSpesa(proprieta: Proprieta) {
             <Errore testo={errori.quotaAltro} />
           </>
         )}
-
-        {origine === 'scansione' && (
-          <>
-            <IonItem color={evidenzia('fornitore')}>
-              <IonInput
-                label="Fornitore (facoltativo)"
-                labelPlacement="stacked"
-                autocapitalize="words"
-                value={valori.fornitore}
-                onIonInput={(e) => imposta('fornitore', e.detail.value ?? '')}
-              />
-            </IonItem>
-            <Avviso testo={avvisi.fornitore} />
-            <Errore testo={errori.fornitore} />
-            <IonItem color={evidenzia('partitaIva')}>
-              <IonInput
-                label="Partita IVA (facoltativa)"
-                labelPlacement="stacked"
-                inputmode="numeric"
-                value={valori.partitaIva}
-                onIonInput={(e) => imposta('partitaIva', e.detail.value ?? '')}
-              />
-            </IonItem>
-            <Avviso testo={avvisi.partitaIva} />
-            <Errore testo={errori.partitaIva} />
-            <IonItem color={evidenzia('iva')}>
-              <IonInput
-                label="Di cui IVA (€, facoltativa)"
-                labelPlacement="stacked"
-                inputmode="decimal"
-                value={valori.iva}
-                onIonInput={(e) => imposta('iva', e.detail.value ?? '')}
-              />
-            </IonItem>
-            <Avviso testo={avvisi.iva} />
-            <Errore testo={errori.iva} />
-          </>
-        )}
       </IonList>
 
       {Object.values(errori).some(Boolean) && (

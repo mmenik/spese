@@ -108,7 +108,7 @@ famiglie/{famigliaId}                 nome, membri: [email, email], nomi? (email
   categorie/{categoriaId}             nome, colore, ordine, attiva, icona? (un'emoji)
 ```
 
-Campi di una spesa: `data`, `importoCent`, `descrizione`, `categoriaId`, `pagatoDa` (email), `fonte`, `quote` (mappa email -> centesimi, la somma è `importoCent`), `origine` (`manuale` | `scansione`), `fornitore?`, `partitaIva?`, `ivaCent?`, `creatoDa` (uid), `creatoIl`, `modificatoIl`.
+Campi di una spesa: `data`, `importoCent`, `descrizione`, `categoriaId`, `pagatoDa` (email), `fonte`, `quote` (mappa email -> centesimi, la somma è `importoCent`), `origine` (`manuale` | `scansione`), `creatoDa` (uid), `creatoIl`, `modificatoIl`.
 
 Una persona si identifica con l'**email del suo account Google**, sempre in minuscolo. Una famiglia ha **due** membri e una persona usa **una sola** famiglia.
 
@@ -142,8 +142,7 @@ Nessuna immagine nel database, nemmeno codificata in base64.
 - Il parser è una funzione pura `testo -> DatiEstratti`; ogni campo può mancare e porta un'indicazione di affidabilità.
   - **Totale**: cerca `TOTALE COMPLESSIVO`, `TOTALE`, `IMPORTO PAGATO`; escludi `SUBTOTALE`, `RESTO`, `CONTANTE` e la riga dell'IVA. Tollera virgola o punto decimale e spazi spuri.
   - **Data**: `GG/MM/AAAA`, `GG-MM-AA`, `GG.MM.AAAA`; scarta date impossibili o future.
-  - **IVA**: `DI CUI IVA`, `TOTALE IVA`; deve essere minore del totale.
-  - **Partita IVA**: 11 cifre con **cifra di controllo valida**.
+- La convalida mostra solo importo, data e descrizione (più categoria e fonte): fornitore e luogo precompilano la descrizione; partita IVA e IVA non si leggono.
 - Precisione media accettata: non inventare valori. Un campo incerto resta vuoto o evidenziato e l'utente lo corregge. **Nessuna spesa da scansione si salva senza convalida.**
 - Nessun servizio OCR o IA a pagamento.
 

@@ -10,23 +10,19 @@ describe('moduloDaScansione', () => {
     const { valori, avvisi } = moduloDaScansione('uno', {
       totaleCent: alta(1205),
       data: alta('2026-12-28'),
-      ivaCent: bassa(9),
-      partitaIva: alta('12345678903'),
       fornitore: bassa('Bottega di prova'),
+      luogo: bassa('Borgo Inventato'),
     });
 
     expect(valori).toMatchObject({
       importo: '12,05',
       data: '28/12/2026',
-      iva: '0,09',
-      partitaIva: '12345678903',
-      fornitore: 'Bottega di prova',
-      descrizione: 'Bottega di prova',
+      descrizione: 'Bottega di prova, Borgo Inventato',
       categoriaId: '',
       fonte: '',
       pagatoDa: 'uno',
     });
-    expect(Object.keys(avvisi).sort()).toEqual(['descrizione', 'fornitore', 'iva']);
+    expect(Object.keys(avvisi).sort()).toEqual(['descrizione']);
   });
 
   it('non inventa nulla se il documento non si legge', () => {
@@ -40,7 +36,6 @@ describe('moduloDaScansione', () => {
     const { valori } = moduloDaScansione('uno', {
       totaleCent: alta(1000),
       data: alta('2026-12-28'),
-      ivaCent: alta(180),
     });
     const esito = componiSpesa(
       { ...valori, descrizione: 'Pane', categoriaId: 'casa', fonte: 'contoComune' },
@@ -48,6 +43,6 @@ describe('moduloDaScansione', () => {
       'scansione',
     );
 
-    expect(esito).toMatchObject({ valido: true, dati: { origine: 'scansione', ivaCent: 180 } });
+    expect(esito).toMatchObject({ valido: true, dati: { origine: 'scansione' } });
   });
 });

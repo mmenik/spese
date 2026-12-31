@@ -20,15 +20,12 @@ export function moduloDaScansione(
   persona: string,
   estratti: DatiEstratti,
 ): { valori: ValoriModuloSpesa; avvisi: AvvisiModuloSpesa } {
-  const { totaleCent, data, ivaCent, partitaIva, fornitore } = estratti;
+  const { totaleCent, data, fornitore, luogo } = estratti;
   const valori: ValoriModuloSpesa = {
     ...moduloSpesaVuoto(persona),
     importo: totaleCent ? importoPerModulo(totaleCent.valore) : '',
     data: data ? formattaData(data.valore) : '',
-    descrizione: fornitore?.valore ?? '',
-    fornitore: fornitore?.valore ?? '',
-    partitaIva: partitaIva?.valore ?? '',
-    iva: ivaCent ? importoPerModulo(ivaCent.valore) : '',
+    descrizione: [fornitore?.valore, luogo?.valore].filter(Boolean).join(', '),
   };
 
   const avvisi: AvvisiModuloSpesa = {};
@@ -37,10 +34,7 @@ export function moduloDaScansione(
   };
   segnala('importo', totaleCent);
   segnala('data', data);
-  segnala('descrizione', fornitore);
-  segnala('fornitore', fornitore);
-  segnala('partitaIva', partitaIva);
-  segnala('iva', ivaCent);
+  segnala('descrizione', fornitore ?? luogo);
   // Solo i campi senza i quali non si salva: gli altri possono mancare.
   if (!totaleCent) avvisi.importo = NON_LETTO;
   if (!data) avvisi.data = NON_LETTO;

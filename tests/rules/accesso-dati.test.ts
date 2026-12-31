@@ -169,22 +169,13 @@ it('crea, modifica ed elimina una spesa, visibile anche al partner', async () =>
   const bruno = come('bruno');
   const vista = ascolta<Istantanea<Spesa>>((o) => osservaSpese(bruno, 'f1', DICEMBRE, o));
 
-  const { id, conferma } = creaSpesa(
-    anna,
-    'f1',
-    'anna',
-    spesa({ fornitore: 'Negozio', ivaCent: 100, partitaIva: undefined }),
-  );
+  const { id, conferma } = creaSpesa(anna, 'f1', 'anna', spesa());
   await conferma;
-  await attendi(() =>
-    expect(vista.ultimo?.elementi).toMatchObject([{ id, fornitore: 'Negozio', creatoDa: 'anna' }]),
-  );
+  await attendi(() => expect(vista.ultimo?.elementi).toMatchObject([{ id, creatoDa: 'anna' }]));
 
   await modificaSpesa(bruno, 'f1', id, spesa({ descrizione: 'Corretta' })).conferma;
   await attendi(() => expect(vista.ultimo?.elementi[0]?.descrizione).toBe('Corretta'));
   const modificata = vista.ultimo?.elementi[0];
-  expect(modificata).not.toHaveProperty('fornitore');
-  expect(modificata).not.toHaveProperty('ivaCent');
   expect(modificata?.creatoDa).toBe('anna');
 
   await eliminaSpesa(bruno, 'f1', id).conferma;

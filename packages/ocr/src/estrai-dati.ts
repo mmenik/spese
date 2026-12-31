@@ -1,4 +1,4 @@
-import { dataDiCalendario, dataSchema, leggiImporto, partitaIvaValida } from '@spese/shared';
+import { dataDiCalendario, dataSchema, leggiImporto } from '@spese/shared';
 
 /** `bassa`: valore da far controllare con attenzione all'utente. */
 export type Affidabilita = 'alta' | 'bassa';
@@ -13,9 +13,9 @@ export interface DatiEstratti {
   totaleCent?: CampoEstratto<number>;
   /** Giorno di calendario `AAAA-MM-GG`. */
   data?: CampoEstratto<string>;
-  ivaCent?: CampoEstratto<number>;
-  partitaIva?: CampoEstratto<string>;
   fornitore?: CampoEstratto<string>;
+  /** Comune o, se non si legge, indirizzo di chi ha emesso il documento. */
+  luogo?: CampoEstratto<string>;
 }
 
 /** Legge i dati di uno scontrino, ricevuta o fattura dal testo riconosciuto dall'OCR. */
@@ -24,19 +24,19 @@ export function estraiDati(testo: string, oggi = dataDiCalendario()): DatiEstrat
     .split(/\r?\n/)
     .map((riga) => riga.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
+  // Prima del testo l'OCR lascia spesso segni o lettere isolate.
+  const intestazione = originali.slice(0, 8).map((riga) => riga.replace(RUMORE_INIZIALE, ''));
   const righe = originali.map((riga) => riga.toUpperCase());
 
   const totaleCent = cercaTotale(righe);
   const data = cercaData(righe, oggi);
-  const ivaCent = cercaIva(righe, totaleCent);
-  const partitaIva = cercaPartitaIva(righe);
-  const fornitore = cercaFornitore(originali);
+  const fornitore = cercaFornitore(intestazione);
+  const luogo = cercaLuogo(intestazione);
   return {
     ...(totaleCent && { totaleCent }),
     ...(data && { data }),
-    ...(ivaCent && { ivaCent }),
-    ...(partitaIva && { partitaIva }),
     ...(fornitore && { fornitore }),
+    ...(luogo && { luogo }),
   };
 }
 
@@ -119,30 +119,6 @@ function cercaTotale(righe: readonly string[]): CampoEstratto<number> | undefine
   return campo(scelto.cent, scelto.certo && concordi);
 }
 
-// IVA
-
-const ETICHETTA_IVA = new RegExp(`\\b(?:DI CU[IL]|${TOTALE}|TOT\\.?|IMPORTO) I\\.?V\\.?A\\b`);
-
-function cercaIva(
-  righe: readonly string[],
-  totale: CampoEstratto<number> | undefined,
-): CampoEstratto<number> | undefined {
-  const importi = righe.flatMap((riga, indice) => {
-    if (!ETICHETTA_IVA.test(riga) || IVA_INCLUSA.test(riga)) return [];
-    const importo = importoVicino(righe, indice);
-    return importo && (!totale || importo.cent < totale.valore) ? [importo] : [];
-  });
-  const scelto = importi.at(-1);
-  if (!scelto) return undefined;
-  // L'aliquota massima è il 22%: oltre (salvo arrotondamenti) uno dei due importi è letto male.
-  const plausibile =
-    totale?.affidabilita === 'alta' && scelto.cent <= Math.ceil((totale.valore * 22) / 122) + 1;
-  return campo(
-    scelto.cent,
-    scelto.certo && plausibile && tuttiUguali(importi.map(({ cent }) => cent)),
-  );
-}
-
 // Data
 
 const DATA = /(?<![\d/.-])(\d{1,2}) ?([/.-]) ?(\d{1,2}) ?\2 ?(\d{4}|\d{2})(?!\d|[/.-]\d)/g;
@@ -173,31 +149,15 @@ function cercaData(righe: readonly string[], oggi: string): CampoEstratto<string
   return campo(prima, recente && tuttiUguali(candidate));
 }
 
-// Partita IVA
+// Fornitore e luogo
 
-const PARTITA_IVA_INDICATA =
-  /\b(?:PARTITA I\.?V\.?A|P\.? ?I\.?V\.?A|P\.I)\b[^\d]{0,8}((?:\d ?){10}\d)(?! ?\d)/g;
-const UNDICI_CIFRE = /(?<!\d)\d{11}(?!\d)/g;
-
-function cercaPartitaIva(righe: readonly string[]): CampoEstratto<string> | undefined {
-  const indicate = righe
-    .flatMap((riga) => [...riga.matchAll(PARTITA_IVA_INDICATA)])
-    .map(([, cifre = '']) => cifre.replaceAll(' ', ''))
-    .filter(partitaIvaValida);
-  // In una fattura c'è anche quella del cliente, di solito dopo quella del fornitore.
-  if (indicate[0]) return campo(indicate[0], tuttiUguali(indicate));
-
-  // Senza etichetta un altro codice può superare per caso il controllo.
-  const altra = righe
-    .flatMap((riga) => riga.match(UNDICI_CIFRE) ?? [])
-    .find((cifre) => partitaIvaValida(cifre));
-  return altra ? campo(altra, false) : undefined;
-}
-
-// Fornitore
+const RUMORE_INIZIALE = /^(?:[^\p{L}\p{N}]+|\p{Ll} )+/u;
+const INDIRIZZO = /^(?:VIA|VIALE|PIAZZA|CORSO|LARGO|STRADA)\b/i;
+/** «SPELLO (PG)» oppure «00100 ROMA». */
+const COMUNI = [/(\p{L}[\p{L}' ]*?) ?\([A-Z]{2}\)/u, /\b\d{5} +(\p{L}[\p{L}' ]*)/u];
 
 const NON_FORNITORE =
-  /\bDOCUMENTO\b|\bCOMMERCIALE\b|\bSCONTRINO\b|\bRICEVUTA\b|\bFATTURA\b|\bVENDITA\b|\bPRESTAZIONE\b|\bI\.?V\.?A\b|\bP\.I\b|\bC\.?F\b|\bTEL\b|\bEURO?\b|\bDATA\b|\bDESCRIZIONE\b|\bBENVENUT|^(?:VIA|VIALE|PIAZZA|CORSO|LARGO|STRADA)\b|WWW\.|@/;
+  /\bDOCUMENTO\b|\bCOMMERCIALE\b|\bSCONTRINO\b|\bRICEVUTA\b|\bFATTURA\b|\bVENDITA\b|\bPRESTAZIONE\b|\bI\.?V\.?A\b|\bP\.I\b|\bC\.?F\b|\bTEL\b|\bEURO?\b|\bDATA\b|\bDESCRIZIONE\b|\bBENVENUT|^(?:VIA|VIALE|PIAZZA|CORSO|LARGO|STRADA)\b|\([A-Z]{2}\)|WWW\.|@/;
 
 /** L'intestazione è nelle prime righe; nulla la identifica con certezza. */
 function cercaFornitore(righe: readonly string[]): CampoEstratto<string> | undefined {
@@ -209,4 +169,18 @@ function cercaFornitore(righe: readonly string[]): CampoEstratto<string> | undef
     );
   });
   return riga ? campo(riga, false) : undefined;
+}
+
+const maiuscoleIniziali = (testo: string) =>
+  testo.toLowerCase().replace(/(?<!\p{L})\p{L}/gu, (lettera) => lettera.toUpperCase());
+
+function cercaLuogo(righe: readonly string[]): CampoEstratto<string> | undefined {
+  for (const forma of COMUNI) {
+    for (const riga of righe) {
+      const comune = forma.exec(riga)?.[1]?.trim();
+      if (comune) return campo(maiuscoleIniziali(comune), false);
+    }
+  }
+  const indirizzo = righe.find((riga) => INDIRIZZO.test(riga));
+  return indirizzo ? campo(maiuscoleIniziali(indirizzo), false) : undefined;
 }

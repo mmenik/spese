@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { dataSchema } from './date';
 import { importoCentSchema } from './denaro';
-import { partitaIvaSchema } from './partita-iva';
 
 const uidSchema = z.string().min(1);
 /** Email di un membro. Che faccia parte della famiglia lo verificano le regole Firestore. */
@@ -60,9 +59,6 @@ const campiSpesa = {
   fonte: fonteSchema,
   quote: z.record(personaSchema, z.int().nonnegative()),
   origine: origineSchema,
-  fornitore: testoSchema.optional(),
-  partitaIva: partitaIvaSchema.optional(),
-  ivaCent: z.int().nonnegative().optional(),
 };
 
 const datiSpesaBase = z.object(campiSpesa);
@@ -83,9 +79,6 @@ function verificaCoerenza(
   }
   if (!Object.hasOwn(spesa.quote, spesa.pagatoDa)) {
     segnala('pagatoDa', 'Chi ha pagato deve avere una quota');
-  }
-  if (spesa.ivaCent !== undefined && spesa.ivaCent >= spesa.importoCent) {
-    segnala('ivaCent', "L'IVA deve essere minore dell'importo");
   }
 }
 

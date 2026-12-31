@@ -21,10 +21,8 @@ const spesa = {
 };
 
 describe('datiSpesaSchema', () => {
-  it('accetta una spesa valida, con o senza campi facoltativi', () => {
+  it('accetta una spesa valida', () => {
     expect(datiSpesaSchema.safeParse(spesa).success).toBe(true);
-    const completa = { ...spesa, fornitore: 'Negozio', partitaIva: '12345678903', ivaCent: 100 };
-    expect(datiSpesaSchema.safeParse(completa).success).toBe(true);
   });
 
   it.each([
@@ -35,8 +33,6 @@ describe('datiSpesaSchema', () => {
     ['chi ha pagato senza quota', { pagatoDa: 'carlo' }],
     ['importo decimale', { importoCent: 10.01 }],
     ['importo zero', { importoCent: 0, quote: { anna: 0, bruno: 0 } }],
-    ['IVA pari al totale', { ivaCent: 1001 }],
-    ['partita IVA errata', { partitaIva: '12345678901' }],
     ['descrizione vuota', { descrizione: '  ' }],
     ['fonte sconosciuta', { fonte: 'altro' }],
     ['data impossibile', { data: '2026-02-30' }],

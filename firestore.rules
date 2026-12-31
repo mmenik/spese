@@ -24,17 +24,6 @@ service cloud.firestore {
       );
     }
 
-    // Cifra di posto pari nella partita IVA: si raddoppia e, sopra il 9, si toglie 9.
-    function doppia(cifra) {
-      return int(cifra) > 4 ? int(cifra) * 2 - 9 : int(cifra) * 2;
-    }
-
-    function partitaIva(v) {
-      return v is string && v.matches('^[0-9]{11}$') && v != '00000000000'
-        && (int(v[0]) + doppia(v[1]) + int(v[2]) + doppia(v[3]) + int(v[4]) + doppia(v[5])
-          + int(v[6]) + doppia(v[7]) + int(v[8]) + doppia(v[9]) + int(v[10])) % 10 == 0;
-    }
-
     // --- Famiglia ---
 
     // Email dell'account, che identifica la persona nella famiglia. Deve essere
@@ -107,7 +96,7 @@ service cloud.firestore {
           'quote', 'origine', 'creatoDa', 'creatoIl', 'modificatoIl'
         ];
         return s.keys().hasAll(obbligatori)
-          && s.keys().hasOnly(obbligatori.concat(['fornitore', 'partitaIva', 'ivaCent']))
+          && s.keys().hasOnly(obbligatori)
           && giorno(s.data)
           && importo(s.importoCent)
           && testo(s.descrizione)
@@ -116,10 +105,6 @@ service cloud.firestore {
           && s.fonte in ['contoComune', 'personale']
           && quoteValide(s.quote, s.importoCent, membri())
           && s.origine in ['manuale', 'scansione']
-          && (!('fornitore' in s) || testo(s.fornitore))
-          && (!('partitaIva' in s) || partitaIva(s.partitaIva))
-          && (!('ivaCent' in s)
-            || (s.ivaCent is int && s.ivaCent >= 0 && s.ivaCent < s.importoCent))
           && s.modificatoIl == request.time;
       }
 

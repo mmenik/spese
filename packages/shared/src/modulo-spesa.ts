@@ -1,6 +1,5 @@
 import { dataDiCalendario, formattaData, leggiData } from './date';
 import { altroMembro, leggiImporto, ripartisciAMeta } from './denaro';
-import { partitaIvaValida } from './partita-iva';
 import { datiSpesaSchema, type DatiSpesa, type Fonte, type Origine } from './schemi';
 
 /** Ciò che l'utente vede e modifica nel modulo di una spesa. */
@@ -15,10 +14,6 @@ export interface ValoriModuloSpesa {
   pagatoDa: string;
   /** Quota di chi non ha pagato. Vuota: metà dell'importo. */
   quotaAltro: string;
-  /** Facoltativi: li mostra solo la convalida di una scansione. */
-  fornitore: string;
-  partitaIva: string;
-  iva: string;
 }
 
 export type ErroriModuloSpesa = Partial<Record<keyof ValoriModuloSpesa, string>>;
@@ -35,9 +30,6 @@ export function moduloSpesaVuoto(persona: string, oggi = dataDiCalendario()): Va
     fonte: '',
     pagatoDa: persona,
     quotaAltro: '',
-    fornitore: '',
-    partitaIva: '',
-    iva: '',
   };
 }
 
@@ -65,17 +57,6 @@ export function componiSpesa(
     errori.quotaAltro = "La quota deve essere compresa tra zero e l'importo";
   }
 
-  const fornitore = valori.fornitore.trim();
-  const partitaIva = valori.partitaIva.replaceAll(' ', '');
-  if (partitaIva && !partitaIvaValida(partitaIva)) {
-    errori.partitaIva = 'La partita IVA non è valida: correggila o lasciala vuota';
-  }
-  const testoIva = valori.iva.trim();
-  const ivaCent = testoIva ? leggiImporto(testoIva) : null;
-  if (testoIva && (ivaCent === null || (importoCent && ivaCent >= importoCent))) {
-    errori.iva = "L'IVA deve essere minore dell'importo";
-  }
-
   if (!importoCent || !fonte || Object.keys(errori).length > 0) return { valido: false, errori };
 
   const quote =
@@ -92,9 +73,6 @@ export function componiSpesa(
     fonte,
     quote,
     origine,
-    ...(fornitore && { fornitore }),
-    ...(partitaIva && { partitaIva }),
-    ...(ivaCent !== null && { ivaCent }),
   });
   return { valido: true, dati };
 }

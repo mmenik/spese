@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { estraiDati } from './estrai-dati';
 
-// Documenti inventati: le partite IVA hanno solo la cifra di controllo corretta.
+// Documenti inventati.
 const OGGI = '2026-12-31';
 const estrai = (...righe: string[]) => estraiDati(righe.join('\n'), OGGI);
 const alta = <T>(valore: T) => ({ valore, affidabilita: 'alta' });
@@ -31,13 +31,12 @@ describe('documenti completi', () => {
     ).toEqual({
       totaleCent: alta(1250),
       data: alta('2026-12-28'),
-      ivaCent: alta(190),
-      partitaIva: alta('12345678903'),
       fornitore: bassa('Alimentari Esempio S.r.l.'),
+      luogo: bassa('Via Inventata 1'),
     });
   });
 
-  it('legge una fattura, segnalando la partita IVA ambigua', () => {
+  it('legge una fattura', () => {
     expect(
       estrai(
         'Idraulica Esempio',
@@ -52,8 +51,6 @@ describe('documenti completi', () => {
     ).toEqual({
       totaleCent: alta(122000),
       data: alta('2026-12-01'),
-      ivaCent: alta(22000),
-      partitaIva: bassa('12345678903'),
       fornitore: bassa('Idraulica Esempio'),
     });
   });
@@ -136,44 +133,27 @@ describe('data', () => {
   });
 });
 
-describe('IVA', () => {
-  it('scarta un valore non minore del totale', () => {
-    expect(estrai('TOTALE 10,00', 'DI CUI IVA 10,00').ivaCent).toBeUndefined();
-  });
-
-  it('legge «DI CUL IVA», come l’OCR può leggere la I', () => {
-    expect(estrai('TOTALE 12,20', 'DI CUL IVA 2,20').ivaCent).toEqual(alta(220));
-  });
-
-  it('segnala un’aliquota impossibile o un totale mancante', () => {
-    expect(estrai('TOTALE 10,00', 'DI CUI IVA 5,00').ivaCent).toEqual(bassa(500));
-    expect(estrai('DI CUI IVA 1,80').ivaCent).toEqual(bassa(180));
-  });
-
-  it('non scambia l’aliquota per l’importo', () => {
-    expect(estrai('TOTALE 12,20', 'DI CUI IVA 22,00% 2,20').ivaCent).toEqual(alta(220));
-  });
-});
-
-describe('partita IVA', () => {
-  it('tollera gli spazi dopo l’etichetta', () => {
-    expect(estrai('P.IVA 123 4567 8903').partitaIva).toEqual(alta('12345678903'));
-  });
-
-  it('scarta la cifra di controllo errata', () => {
-    expect(estrai('P.IVA 12345678901').partitaIva).toBeUndefined();
-  });
-
-  it('segnala quella senza etichetta', () => {
-    expect(estrai('CF 12345678903').partitaIva).toEqual(bassa('12345678903'));
-  });
-});
-
 describe('fornitore', () => {
   it('salta le righe che non sono un nome', () => {
     expect(estrai('*** 123 ***', 'DOCUMENTO COMMERCIALE', 'Bar Esempio').fornitore).toEqual(
       bassa('Bar Esempio'),
     );
     expect(estrai('Via Inventata 1', 'TEL 000 000').fornitore).toBeUndefined();
+  });
+});
+
+describe('luogo', () => {
+  it.each([
+    ['00000 BORGO INVENTATO', 'Borgo Inventato'],
+    ['BORGO INVENTATO (ZZ), P.IVA 12345678903', 'Borgo Inventato'],
+    ['i VIA INVENTATA 2/B', 'Via Inventata 2/B'],
+  ])('legge «%s»', (riga, atteso) => {
+    expect(estrai(riga).luogo).toEqual(bassa(atteso));
+  });
+
+  it('preferisce il comune all’indirizzo e non lo scambia per il fornitore', () => {
+    const dati = estrai('i VIA INVENTATA 2', 'BORGO INVENTATO (ZZ)');
+    expect(dati.luogo).toEqual(bassa('Borgo Inventato'));
+    expect(dati.fornitore).toBeUndefined();
   });
 });

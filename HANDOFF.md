@@ -4,20 +4,19 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 1. Stato (31-12-2026)
 
-- **Fasi 1, 2 e 3** complete. La sincronizzazione dopo la modalità aereo sull'emulatore Android funziona (confermato da Mirko).
-- **Fase 4** in corso: punti 1 e 2 committati (`2705f6e`); **punti 3 e 4 fatti, non ancora committati**.
-  - Fotocamera o galleria, OCR sul dispositivo, riepilogo con foto e campi incerti evidenziati, convalida.
-  - «Salva spesa» salva già i dati. **Le foto non vengono eliminate**: restano nella cache dell'app.
-  - Provato nel browser sugli emulatori Firebase (galleria, documento disegnato): campi corretti in circa 1 secondo, salvataggio e annullamento a posto.
-  - **Non provato su Android né su foto vere**: Mirko deve ancora provarlo sull'emulatore.
-- Passano `typecheck`, `lint`, `test` (187), `build` e `cap sync`; `test:rules` (157) all'ultima modifica di regole (oggi non toccate).
-- **Regole Firestore aggiornate e pubblicate su `ng-spese`** (con `nomi` e `icona`).
+- **Fasi 1, 2 e 3** complete (sincronizzazione dopo la modalità aereo confermata da Mirko sull'emulatore).
+- **Fase 4** in corso. Committati i punti 1-4 e due correzioni: data in `gg/mm/aaaa` (`df43d04`) e totale letto con «FOTALE» (`2202466`).
+- **Non committato**: fornitore e luogo nella descrizione, rimozione di fornitore, partita IVA e IVA da modulo, modello, parser e regole.
+- Passano `typecheck`, `lint`, `test` (190), `test:rules` (151), build web e `android:sync`.
+- **Sull'emulatore** Mirko ha provato la scansione dalla galleria con uno scontrino vero (da lì le correzioni). **Da confermare**: le ultime modifiche, la fotocamera e la modalità aereo.
+- **Le foto non vengono eliminate**: restano nella cache dell'app.
+- **Regole Firestore nel repository più strette di quelle pubblicate su `ng-spese`**: non ancora pubblicate. L'app funziona con entrambe.
 - **Icone delle categorie**: Mirko non ha detto se l'aspetto va bene.
-- La ricostruzione del devcontainer con le nuove impostazioni (Claude Code e Git) non è stata confermata da Mirko.
+- La ricostruzione del devcontainer con le nuove impostazioni non è stata confermata da Mirko.
 
 Commit proposti (li fa Mirko), ciascuno chiuso da `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`:
 
-1. `<feat>: Scansiona un documento e convalida i dati letti` (tutto tranne `HANDOFF.md`)
+1. `<feat>: Riporta fornitore e luogo nella descrizione e togli IVA e partita IVA` (tutto tranne `HANDOFF.md`)
 2. `<doc>: Aggiorna il passaggio di consegne`
 
 ## 2. Decisioni prese
@@ -66,11 +65,14 @@ Commit proposti (li fa Mirko), ciascuno chiuso da `Co-Authored-By: Claude Opus 5
 
 **Fase 4**
 
-- **Affidabilità dei campi**: `alta` o `bassa` (valori discordi, etichetta mancante, importo sulla riga dopo, IVA oltre il 22%, data di oltre un anno fa). Il fornitore è sempre `bassa`. Criteri scelti da Claude, da tarare con documenti veri.
+- **Campi letti dalla scansione** (chiesto da Mirko): importo e data nei loro campi; **fornitore e luogo nella descrizione**. Niente campi fornitore, partita IVA e IVA: tolti anche da schema, parser e regole («aggiorna le regole», inteso da Claude come regole Firestore).
+- **Luogo**: il comune (`NOME (PR)` o dopo il CAP), altrimenti l'indirizzo.
+- **Data in `gg/mm/aaaa`** (chiesto da Mirko): campo di testo con le barre automatiche, indipendente dalla lingua del dispositivo. Senza calendario a comparsa. In `ValoriModuloSpesa` la data è in questo formato, nel database resta `AAAA-MM-GG`.
+- **Affidabilità dei campi**: `alta` o `bassa` (valori discordi, etichetta mancante, importo sulla riga dopo, data di oltre un anno fa). Fornitore e luogo sono sempre `bassa`. Criteri di Claude, da tarare con documenti veri.
 - **File di Tesseract**: li copia `scripts/copia-ocr.js` in `apps/mobile/public/ocr/` (ignorata da Git) prima di `dev` e `build`. Percorsi da passare: `/ocr/worker.min.js`, `/ocr/core`, `/ocr/lang`. Lingua decompressa (`gzip: false`) per non dipendere da come Android tratta i `.gz`.
 - **Punti 3 e 4 insieme** (chiesto da Mirko), per provare il percorso dalla foto ai dati.
 - **Scansione nella schermata principale**, senza nuova pagina: i due pulsanti stanno sopra il modulo manuale, che la convalida sostituisce.
-- **Modulo da scansione**: `moduloDaScansione` (`packages/ocr`) lascia vuoto ciò che non è letto, data compresa; categoria e fonte le sceglie l'utente; la descrizione è precompilata con il fornitore. Fornitore, partita IVA e IVA compaiono solo nella convalida.
+- **Modulo da scansione**: `moduloDaScansione` (`packages/ocr`) lascia vuoto ciò che non è letto, data compresa; categoria e fonte le sceglie l'utente.
 - **Foto**: chiesta al massimo a 2500 px; così anche dalla galleria Android restituisce una copia in cache e l'originale resta intatto.
 
 **Generali**
@@ -93,43 +95,48 @@ La console Firebase di `ng-spese` è a posto (confermato da Mirko): piano Spark,
 
 ## 3. Punti aperti
 
-1. **Prova di Mirko sull'emulatore Android** dei punti 3 e 4: **Run** in Android Studio (`cap sync` già fatto), fotocamera e galleria, anche in modalità aereo. L'app Android usa il progetto reale: le spese di prova si eliminano dalla console Firebase.
-2. **Fase 4, punto 5**: eliminare i file temporanei della foto dopo la convalida, l'annullamento o un errore di lettura. Claude ha proposto `@capacitor/filesystem` (ufficiale): **Mirko non ha ancora risposto**. Poi prova anche offline e revisione della fase.
-   - Verificato nei sorgenti di `ioncamera-android` 1.1.0: il `uri` restituito sta in `cacheDir`, sia dalla fotocamera (file catturato) sia dalla galleria con `targetWidth`/`targetHeight` (copia `IMG_<uuid>.jpg`). Oggi `prendiFoto` usa solo `webPath` e scarta `uri`.
+1. **Prova di Mirko sull'emulatore Android** (**Run** in Android Studio, `cap sync` già fatto): descrizione e totale sullo scontrino, fotocamera, annullamenti, modalità aereo. L'app usa il progetto reale: le spese di prova si eliminano dalla console Firebase. Quelle salvate con IVA o partita IVA, con le nuove regole, non si potranno modificare.
+2. **Pubblicare le regole** su `ng-spese`: Claude ha chiesto, **Mirko non ha ancora risposto**.
+3. **Fase 4, punto 5**: eliminare i file temporanei della foto dopo la convalida, l'annullamento o un errore di lettura. Claude ha proposto `@capacitor/filesystem` (ufficiale): **Mirko non ha ancora risposto**. Poi revisione della fase.
+   - `ioncamera-android` 1.1.0: il `uri` restituito sta in `cacheDir`, sia dalla fotocamera sia dalla galleria con `targetWidth`/`targetHeight`. Oggi `prendiFoto` usa solo `webPath` e scarta `uri`.
    - Cancellare solo file dentro la cache dell'app. Prevedere anche i file rimasti da un'app chiusa a metà.
-3. **Fotocamera e Android**: se il sistema chiude l'app mentre la fotocamera è aperta, la foto si perde (servirebbe `appRestoredResult` di `@capacitor/app`). Non gestito e non discusso con Mirko.
-4. **Cache dopo l'uscita**: i dati restano sul dispositivo. Svuotarla farebbe perdere le scritture non sincronizzate; da decidere con Mirko.
-5. **Bundle mobile** grande: solo un avviso, code splitting se serve.
-6. **Hosting**: sezione minima in `firebase.json`, da rifinire in fase 5.
+4. **`scontrini-prova/`** contiene uno scontrino vero di Mirko: esclusa da Git dal proprio `.gitignore`, da eliminare a fine prove.
+5. **Fotocamera e Android**: se il sistema chiude l'app mentre la fotocamera è aperta, la foto si perde (servirebbe `appRestoredResult` di `@capacitor/app`). Non discusso con Mirko.
+6. **Cache dopo l'uscita**: i dati restano sul dispositivo. Svuotarla farebbe perdere le scritture non sincronizzate; da decidere con Mirko.
+7. **Bundle mobile** grande: solo un avviso.
+8. **Hosting**: sezione minima in `firebase.json`, da rifinire in fase 5.
 
 ## 4. File toccati
 
-In questa sessione, **non committati**:
+Già committati in questa sessione:
 
-- `apps/mobile/src/foto.ts` (e test): nuovo, fotocamera e galleria.
-- `apps/mobile/src/hooks/useScansione.ts`: nuovo, dalla foto ai dati da convalidare.
-- `apps/mobile/src/components/InserimentoSpesa.tsx`: pulsanti, lettura in corso, convalida.
-- `apps/mobile/src/components/ModuloSpesa.tsx`: avvisi sui campi e tre campi della scansione.
-- `apps/mobile/src/App.tsx`: tolto un commento superato.
-- `apps/mobile/package.json`, `tsconfig.json`, `package-lock.json`: `@capacitor/camera` e `@spese/ocr`.
-- `apps/mobile/android/`: `capacitor.settings.gradle` e `app/capacitor.build.gradle`, aggiornati da `cap sync`.
-- `packages/ocr/src/modulo-scansione.ts` (e test): nuovo, dati estratti -> modulo e avvisi.
-- `packages/ocr/src/index.ts`: esporta il nuovo file.
-- `packages/shared/src/modulo-spesa.ts` (e test): `fornitore`, `partitaIva`, `iva`.
-- `packages/shared/src/denaro.ts`: `importoPerModulo`.
-- `CLAUDE.md`: stato della scansione.
-- `HANDOFF.md`: questo file.
+- `packages/shared/src/date.ts` (e test): `leggiData`, `mascheraData`.
+
+Non committati:
+
+- `packages/ocr/src/estrai-dati.ts` (e test): campo `luogo`, pulizia delle righe di intestazione, tolti IVA e partita IVA.
+- `packages/ocr/src/modulo-scansione.ts` (e test): descrizione da fornitore e luogo.
+- `packages/shared/src/modulo-spesa.ts` (e test), `schemi.ts` (e test), `index.ts`: tolti i tre campi.
+- `packages/shared/src/partita-iva.ts` (e test): eliminati.
+- `packages/firebase/src/spese.ts`: la modifica non ha più campi facoltativi.
+- `apps/mobile/src/components/ModuloSpesa.tsx`: campo data a testo, tolti i tre campi.
+- `firestore.rules`, `tests/rules/` (due file): campi non più ammessi.
+- `scripts/dati-esempio.ts`, `CLAUDE.md`, `HANDOFF.md`: allineati.
 
 ## 5. Comandi utili
 
 - Android: `npm run android:sync`. L'APK si compila sull'host con Android Studio.
+- File sull'emulatore: `View → Tool Windows → Device Explorer`, cartella `sdcard/Pictures`. Il plugin apre il selettore di foto di sistema, che mostra solo i file indicizzati (in caso, `Cold Boot Now`).
+- OCR in Node su un'immagine, senza la pre-elaborazione dell'app: script nello scratchpad che importa `node_modules/tesseract.js/src/index.js`, con `langPath` su `apps/mobile/public/ocr/lang` e `gzip: false`.
+- Non lanciare `vitest --root /` per un file nello scratchpad (esaurisce la memoria): usare un test temporaneo nel pacchetto, da eliminare subito.
+- I comandi lenti e indipendenti (`lint`, `test`, `test:rules`, build) si lanciano insieme, con i log nello scratchpad.
 - SHA-1 di debug, sull'host (Windows) da `apps/mobile/android`: `.\gradlew signingReport`; se manca `JAVA_HOME`, usare `C:\Program Files\Android\Android Studio\jbr`.
 - Dopo una modifica agli `overrides` serve anche `npm update <pacchetto>`.
 - Verifiche: `typecheck` per primo, poi le altre in parallelo; `test:rules` può girare insieme a `lint`, `test` e `build`. `cap sync` dopo la `build`, non insieme.
 - Con `npm run emulators` acceso, `test:rules` non parte (porte occupate) e non va puntato su quegli emulatori (sostituirebbe i dati del seed). Usare `firebase emulators:exec --config <file>` con un `firebase.json` temporaneo nello scratchpad su porte diverse (anche `websocketPort`), con accanto `firestore.rules`; il comando eseguito fa `cd` nel repository e lancia `vitest run --config vitest.rules.config.ts`.
 - Pubblicare le regole (solo con il sì di Mirko): `npx firebase deploy --only firestore:rules --project ng-spese`.
 - Prova dell'OCR senza interfaccia: nello scratchpad, una pagina Vite con `publicDir` su `apps/mobile/public` che disegna un documento su canvas e chiama `riconosciTesto`; `vite build` e `vite preview`, poi Playwright bloccando tutto ciò che non è `localhost`.
-- L'hook `blocca-git.sh` permette solo `git status`, `diff`, `log`, `show`, `blame`, `clone`, `fetch` e `pull` (solo fast-forward). Blocca anche i comandi Bash il cui testo cita altri comandi Git, `.env` o `.npmrc`: per quei testi usare Edit o Write.
+- L'hook `blocca-git.sh` permette solo `git status`, `diff`, `log`, `show`, `blame`, `clone`, `fetch` e `pull` (solo fast-forward). Blocca anche le scritture in `.git/` e i comandi Bash il cui testo cita altri comandi Git, `.env` o `.npmrc`: per quei testi usare Edit o Write.
 - Per aggiornare questo file prima di `/clear`: `/regole-mirko:handoff`.
 - Vite nel container può non rilevare le modifiche: se la pagina non cambia, riavviare il dev server.
 - Seed su emulatori temporanei: `npx firebase emulators:exec --project demo-spese --only auth,firestore "npm run seed"`.
