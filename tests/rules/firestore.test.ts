@@ -398,6 +398,20 @@ describe('dati di un pareggio', () => {
 });
 
 describe('dati di una categoria', () => {
+  it('consente l’icona, anche composta', async () => {
+    const dati = categoria({ icona: '🏋️‍♀️' });
+    await assertSucceeds(setDoc(doc(come('anna'), 'famiglie/f1/categorie/nuova'), dati));
+  });
+
+  it.each([
+    ['vuota', ''],
+    ['troppo lunga', 'x'.repeat(17)],
+    ['non testuale', 1],
+  ])('rifiuta un’icona %s', async (_, icona) => {
+    const dati = categoria({ icona });
+    await assertFails(setDoc(doc(come('anna'), 'famiglie/f1/categorie/nuova'), dati));
+  });
+
   const crea = (dati: DocumentData) =>
     setDoc(doc(come('anna'), 'famiglie/f1/categorie/nuova'), dati);
 

@@ -105,7 +105,7 @@ Prima di considerare finito un lavoro: `lint`, `typecheck`, `test` e `build` dev
 famiglie/{famigliaId}                 nome, membri: [email, email], nomi? (email -> nome da mostrare)
   spese/{spesaId}
   pareggi/{pareggioId}                da, a (email), importoCent, data, nota?
-  categorie/{categoriaId}             nome, colore, ordine, attiva
+  categorie/{categoriaId}             nome, colore, ordine, attiva, icona? (un'emoji)
 ```
 
 Campi di una spesa: `data`, `importoCent`, `descrizione`, `categoriaId`, `pagatoDa` (email), `fonte`, `quote` (mappa email -> centesimi, la somma è `importoCent`), `origine` (`manuale` | `scansione`), `fornitore?`, `partitaIva?`, `ivaCent?`, `creatoDa` (uid), `creatoIl`, `modificatoIl`.

@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react';
 import { db } from '../firebase';
 import { useCategorie } from '../hooks/useCategorie';
 import { useOggi } from '../hooks/useOggi';
+import { IconaCategoria } from './IconaCategoria';
 
 interface Proprieta {
   email: string;
@@ -74,13 +75,14 @@ export function UltimiMovimenti({ email, famiglia }: Proprieta) {
         </IonItem>
       )}
       {elementi.map((spesa) => {
-        const categoria = categorie?.find(({ id }) => id === spesa.categoriaId)?.nome;
+        const categoria = categorie?.find(({ id }) => id === spesa.categoriaId);
         const fonte = spesa.fonte === 'contoComune' ? 'conto comune' : 'soldi personali';
         return (
           <IonItem key={spesa.id}>
+            <IconaCategoria categoria={categoria} />
             <IonLabel className="ion-text-wrap">
               {spesa.descrizione}
-              <p>{[formattaData(spesa.data), categoria].filter(Boolean).join(' · ')}</p>
+              <p>{[formattaData(spesa.data), categoria?.nome].filter(Boolean).join(' · ')}</p>
               <p>
                 Pagato da {spesa.pagatoDa === email ? 'te' : nomeMembro(famiglia, spesa.pagatoDa)},{' '}
                 {fonte}

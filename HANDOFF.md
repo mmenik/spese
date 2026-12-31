@@ -2,14 +2,18 @@
 
 Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui solo lo stato del lavoro.
 
-## 1. Stato (30-12-2026)
+## 1. Stato (31-12-2026)
 
-- **Fasi 1 e 2** complete. **Fase 3**: codice completo, committato fino a `3148070`; le famiglie gestite dalla web app sono **da committare**. Manca la prova in modalità aereo sull'emulatore Android.
-- Login web sugli emulatori Firebase confermato da Mirko. Modulo di inserimento e salvataggio offline provati solo in Chromium: **non ancora** sull'app Android né in modalità aereo.
-- App Android registrata con SHA-1, `google-services.json` al suo posto (non committato), app compilata sull'host e **login nativo riuscito sull'emulatore Android** (confermato da Mirko, prima del passaggio alle email). `android:sync` rifatto dopo le modifiche: basta **Run** in Android Studio.
-- Passano `typecheck`, `lint`, `test` (118), `test:rules` (148), `build` e `android:sync`. Il `seed` passava prima delle ultime modifiche. Flusso delle famiglie provato in Chromium sugli emulatori; il modulo mobile senza "Chi ha pagato" **non è stato provato** a schermo.
+- **Fasi 1 e 2** complete. **Fase 3**: codice completo e tutto committato (`7cbc861`). Manca la prova in modalità aereo sull'emulatore Android.
+- Aggiunti nell'app mobile l'**elenco delle spese degli ultimi 7 giorni** (sola lettura) e i **nomi dei componenti** al posto delle email, inseriti dalla web app.
+- **Icone delle categorie** (emoji, chieste da Mirko sull'esempio di Splitwise): campo `icona?` in schema e regole, scelta nella web app, mostrate nell'app mobile. Passano `typecheck`, `lint`, `test` (128), `test:rules` (157), `build` e `cap sync`; l'aspetto non è stato provato nel browser né sull'emulatore.
+- **Le regole con `icona` non sono pubblicate**: finché non lo sono, sul progetto reale il salvataggio di una categoria con icona (anche "Crea le categorie iniziali") viene rifiutato.
+- **Regole pubblicate su `ng-spese`** (31-12-2026, con il sì di Mirko): solo `firestore:rules`, con `--project ng-spese` (il progetto attivo di `.firebaserc` resta `demo-spese`).
+- Passano `typecheck`, `lint`, `test` (125), `test:rules` (153), `build` e `android:sync`: basta **Run** in Android Studio.
+- Provati nel browser sugli emulatori Firebase l'elenco settimanale (solo in linea) e i nomi (salvati dalla web app, letti dall'app mobile). **Sull'app Android niente di tutto questo è stato provato**, né il salvataggio offline.
+- **Login nativo riuscito sull'emulatore Android** (confermato da Mirko, prima del passaggio alle email). `google-services.json` al suo posto, non committato.
 - Le variabili locali puntano al **progetto reale**: per usare gli emulatori Firebase serve `VITE_USE_EMULATORS=true` davanti al comando.
-- **In sospeso: "Missing or insufficient permissions"** all'accesso di Mirko (non ha detto se web o Android). Il 30-12-2026 le regole di `firestore.rules` sono state pubblicate su `ng-spese`, ma il deploy ha risposto `already up to date, skipping upload`: forse erano già quelle attive e la causa è un'altra (es. app Android vecchia, che cerca la famiglia per `uid`). Mirko **non ha ancora confermato** se ora funziona.
+- **Errore "Missing or insufficient permissions"** all'accesso di Mirko: mai confermato risolto (non ha detto se web o Android).
 - `packages/ocr` è vuoto.
 - La ricostruzione del devcontainer con le nuove impostazioni (Claude Code e Git) non è stata confermata da Mirko.
 
@@ -41,6 +45,9 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 **Fase 3**
 
+- **Elenco sul telefono** (chiesto da Mirko): ultimi movimenti dell'ultima settimana, di entrambi, **per ora solo in lettura**. Sono 7 giorni di calendario, oggi compreso. I pareggi non compaiono: si inseriranno solo dalla fase 5.
+- **Nome da visualizzare** (chiesto da Mirko): Claude l'ha inteso come nome di ciascun componente. Campo `nomi` (email -> nome), obbligatorio nel modulo web, facoltativo in schema e regole per le famiglie già create; senza nome si mostra l'email.
+- **Chi non è in una famiglia** (descritto da Mirko) accede con Google ma non vede né inserisce nulla.
 - **Ordine approvato da Mirko**: login nativo, modulo di inserimento, salvataggio offline, primo APK (fatti), chiusura della fase.
 - **`appId` `it.spese.app` confermato** da Mirko: non è più un segnaposto.
 - **Login**: su Android il plugin `@capacitor-firebase/authentication` dà l'`idToken` all'SDK JS (`apps/mobile/src/accesso.ts`); nel browser resta il popup. Serve `rgcfaIncludeGoogle = true` in `variables.gradle`, altrimenti le librerie Google non entrano nell'app.
@@ -65,28 +72,36 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 - **Fine riga LF** (`.gitattributes`; CRLF solo per i `*.bat`). **Prettier** non tocca i Markdown né `.devcontainer/`.
 - **Ionic**: scaffolding minimale manuale, non lo starter ufficiale.
 
+**Idee da Splitwise**, proposte e non ancora decise, per la fase 5: "ti deve X / devi X" su ogni spesa, saldo in evidenza con il pulsante del pareggio, spese raggruppate per mese.
+
 ## 3. Punti aperti
 
-1. **Errore di permessi**: chiedere a Mirko se persiste dopo aver ricaricato la web app o reinstallato l'app con **Run**. Se persiste, farsi dire dove (web o Android), in che punto e con quale comando ha avviato la web app; controllare che le variabili puntino al progetto atteso (chiedendo a Mirko).
-2. **Commit** (Mirko): `<feat>: Gestisci la famiglia dalla web app e limita l'app mobile alle proprie spese` per tutto tranne Gradle; `<fix>: Aggiorna il plugin Gradle di Android` per `android/build.gradle` (9.4.1 → 9.5.3, fatto da Android Studio) e `gradle-daemon-jvm.properties`.
-3. **Famiglia e categorie reali** (Mirko): `npm run dev:web`, "Crea la famiglia" con l'email del partner, poi "Crea le categorie iniziali". Se il login è rifiutato, controllare che `localhost` sia tra i domini autorizzati.
-4. **Chiusura fase 3**: Mirko reinstalla l'app con **Run**, salva una spesa in modalità aereo sull'emulatore Android, chiude e riapre l'app, riattiva la rete. Se si sincronizza, fermarsi per la revisione; poi fase 4 (scansione), partendo da un piano breve.
-5. **Cache dopo l'uscita**: i dati restano sul dispositivo. Svuotarla farebbe perdere le scritture non sincronizzate; da decidere con Mirko.
-6. **Bundle mobile** circa 2,3 MB: solo un avviso, code splitting se serve.
-7. **Hosting**: sezione minima in `firebase.json`, da rifinire in fase 5.
+1. ~~Pubblicare le regole su `ng-spese`~~: fatto il 31-12-2026, vedi sezione 1.
+2. **Famiglia e categorie reali** (Mirko): `npm run dev:web`; creare la famiglia, o aprirla con "Modifica" per aggiungere i nomi, poi "Crea le categorie iniziali" se mancano. Se compare l'errore di permessi, farsi dire dove (web o Android) e in che punto.
+3. **Chiusura fase 3**: Mirko reinstalla l'app con **Run**, salva una spesa in modalità aereo sull'emulatore Android (deve risultare "Da sincronizzare", anche nell'elenco), chiude e riapre l'app, riattiva la rete. Se si sincronizza, fermarsi per la revisione; poi fase 4 (scansione), partendo da un piano breve.
+4. **Cache dopo l'uscita**: i dati restano sul dispositivo. Svuotarla farebbe perdere le scritture non sincronizzate; da decidere con Mirko.
+5. **Bundle mobile** grande: solo un avviso, code splitting se serve.
+6. **Hosting**: sezione minima in `firebase.json`, da rifinire in fase 5.
 
 La console Firebase di `ng-spese` è a posto, confermato da Mirko: piano Spark, accesso Google, Firestore in modalità produzione, niente Storage né Functions. Le variabili locali le gestisce Mirko: Claude non vi accede.
 
 ## 4. File toccati
 
-In questa sessione:
+In questa sessione (tutto committato tranne `HANDOFF.md`):
 
-- `apps/mobile/src/components/ModuloSpesa.tsx`: tolta la scelta "Chi ha pagato".
-- `apps/mobile/src/components/InserimentoSpesa.tsx`: non passa più `email` al modulo.
-- `CLAUDE.md`: app mobile personale, inserimento delle spese nella web app (fase 5).
+- `apps/mobile/src/components/UltimiMovimenti.tsx`: nuovo, elenco degli ultimi 7 giorni.
+- `apps/mobile/src/hooks/useOggi.ts`: nuovo, giorno corrente aggiornato al ritorno nell'app.
+- `apps/mobile/src/components/SpeseFamiglia.tsx`: saluto, nomi ed elenco.
+- `apps/mobile/src/components/Home.tsx`: tolta la riga "Accesso effettuato come".
+- `apps/web/src/components/DialogoFamiglia.tsx`: campi dei due nomi.
+- `apps/web/src/components/SchedaFamiglia.tsx`: mostra nomi ed email.
+- `packages/shared/src/date.ts` (e test): `ultimaSettimana`.
+- `packages/shared/src/schemi.ts` (e test): `nomi` e `nomeMembro`.
+- `packages/firebase/src/famiglie.ts`: salva e legge `nomi`.
+- `firestore.rules`, `tests/rules/firestore.test.ts`: validazione di `nomi`.
+- `scripts/seed.ts`: nomi nella famiglia di esempio.
+- `CLAUDE.md`: elenco nell'app mobile e `nomi` nel modello dati.
 - `HANDOFF.md`: questo file.
-
-Ancora da committare da sessioni precedenti (famiglie dalla web app): `firestore.rules`, `tests/rules/`, `packages/shared/src/`, `packages/firebase/src/`, `apps/web/src/`, `apps/mobile/src/` (`SpeseFamiglia`, `useFamiglie`, `Home`), `scripts/`; a parte i due file Gradle di `apps/mobile/android/`.
 
 ## 5. Comandi utili
 
@@ -101,3 +116,4 @@ Ancora da committare da sessioni precedenti (famiglie dalla web app): `firestore
 - Seed su emulatori temporanei: `npx firebase emulators:exec --project demo-spese --only auth,firestore "npm run seed"`.
 - Prove nel browser: Playwright va installato nello scratchpad (`npm i playwright`, `npx playwright install --with-deps chromium`). Avviare i dev server con `VITE_USE_EMULATORS=true` e bloccare le richieste a `googleapis.com`, per non toccare il progetto reale. Nel popup dell'emulatore attendere il caricamento prima di scegliere l'account.
 - Secondo dev server senza toccare quello di Mirko: `npx vite --port 4179 --bypass-lock` in `apps/mobile`.
+- Prove con web e mobile insieme: due `vite` temporanei (4178 in `apps/web`, 4179 in `apps/mobile`, `--strictPort`) dentro `emulators:exec`; la 5173 di solito è il dev server di Mirko.

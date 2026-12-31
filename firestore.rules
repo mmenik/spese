@@ -159,7 +159,8 @@ service cloud.firestore {
       function categoriaValida(c) {
         let campi = ['nome', 'colore', 'ordine', 'attiva'];
         return c.keys().hasAll(campi)
-          && c.keys().hasOnly(campi)
+          && c.keys().hasOnly(campi.concat(['icona']))
+          && (!('icona' in c) || (testo(c.icona) && c.icona.size() <= 16))
           && testo(c.nome)
           && c.colore is string && c.colore.matches('^#[0-9a-fA-F]{6}$')
           && c.ordine is int && c.ordine >= 0

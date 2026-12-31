@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { spostaCategoria } from './categorie';
+import { CATEGORIE_INIZIALI, ICONE_CATEGORIA, iconaCategoria, spostaCategoria } from './categorie';
+import { datiCategoriaSchema } from './schemi';
 
 const elenco = [
   { id: 'a', ordine: 0 },
@@ -32,5 +33,24 @@ describe('spostaCategoria', () => {
       { id: 'c', ordine: 1 },
       { id: 'b', ordine: 2 },
     ]);
+  });
+});
+
+describe('iconaCategoria', () => {
+  it('usa l’icona scelta', () => {
+    expect(iconaCategoria({ id: 'casa', icona: '🐾' })).toBe('🐾');
+  });
+
+  it('ripiega sull’icona iniziale, poi su quella generica', () => {
+    expect(iconaCategoria({ id: 'casa' })).toBe('🏠');
+    expect(iconaCategoria({ id: 'mia' })).toBe('🏷️');
+  });
+
+  it('propone solo icone diverse e accettate dallo schema', () => {
+    expect(new Set(ICONE_CATEGORIA).size).toBe(ICONE_CATEGORIA.length);
+    expect(ICONE_CATEGORIA).toEqual(
+      expect.arrayContaining(CATEGORIE_INIZIALI.map((categoria) => categoria.icona)),
+    );
+    for (const icona of ICONE_CATEGORIA) datiCategoriaSchema.shape.icona.parse(icona);
   });
 });

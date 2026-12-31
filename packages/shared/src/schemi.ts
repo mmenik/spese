@@ -133,6 +133,8 @@ export const datiCategoriaSchema = z.object({
   colore: z.string().regex(/^#[0-9a-f]{6}$/i, { error: 'Colore non valido' }),
   ordine: z.int().nonnegative(),
   attiva: z.boolean(),
+  /** Un'emoji; facoltativa per le categorie già create (vedi `iconaCategoria`). */
+  icona: z.string().min(1).max(16).optional(),
 });
 export type DatiCategoria = z.infer<typeof datiCategoriaSchema>;
 

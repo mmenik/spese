@@ -1,4 +1,10 @@
-import { datiCategoriaSchema, type Categoria, type DatiCategoria } from '@spese/shared';
+import {
+  datiCategoriaSchema,
+  ICONE_CATEGORIA,
+  iconaCategoria,
+  type Categoria,
+  type DatiCategoria,
+} from '@spese/shared';
 import {
   Button,
   Dialog,
@@ -7,6 +13,9 @@ import {
   DialogTitle,
   Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
+  Typography,
 } from '@mui/material';
 import { useState, type SubmitEvent } from 'react';
 
@@ -30,6 +39,9 @@ export function DialogoCategoria({
 }: Props) {
   const [nome, setNome] = useState(categoria?.nome ?? '');
   const [colore, setColore] = useState(categoria?.colore ?? '#757575');
+  const [icona, setIcona] = useState(iconaCategoria(categoria ?? { id: '' }));
+  // Un'icona già salvata ma non più proposta resta selezionabile.
+  const icone = ICONE_CATEGORIA.includes(icona) ? ICONE_CATEGORIA : [icona, ...ICONE_CATEGORIA];
 
   const doppione = nomiEsistenti.some(
     (esistente) => esistente.toLocaleLowerCase('it') === nome.trim().toLocaleLowerCase('it'),
@@ -37,6 +49,7 @@ export function DialogoCategoria({
   const esito = datiCategoriaSchema.safeParse({
     nome,
     colore,
+    icona,
     ordine: categoria?.ordine ?? prossimoOrdine,
     attiva: categoria?.attiva ?? true,
   });
@@ -67,6 +80,27 @@ export function DialogoCategoria({
               value={colore}
               onChange={(evento) => setColore(evento.target.value)}
             />
+            <div>
+              <Typography id="etichetta-icona" variant="body2" color="text.secondary">
+                Icona
+              </Typography>
+              <ToggleButtonGroup
+                exclusive
+                aria-labelledby="etichetta-icona"
+                value={icona}
+                onChange={(_, scelta: string | null) => scelta && setIcona(scelta)}
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))',
+                }}
+              >
+                {icone.map((voce) => (
+                  <ToggleButton key={voce} value={voce} aria-label={voce} sx={{ fontSize: 22 }}>
+                    {voce}
+                  </ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+            </div>
           </Stack>
         </DialogContent>
         <DialogActions>

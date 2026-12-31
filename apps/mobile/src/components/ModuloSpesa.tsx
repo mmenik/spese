@@ -13,6 +13,7 @@ import {
 } from '@ionic/react';
 import {
   componiSpesa,
+  iconaCategoria,
   type Categoria,
   type DatiSpesa,
   type ErroriModuloSpesa,
@@ -105,7 +106,7 @@ export function ModuloSpesa({ membri, categorie, iniziali, origine, onSalva }: P
           >
             {categorie.map((categoria) => (
               <IonSelectOption key={categoria.id} value={categoria.id}>
-                {categoria.nome}
+                {iconaCategoria(categoria)} {categoria.nome}
               </IonSelectOption>
             ))}
           </IonSelect>

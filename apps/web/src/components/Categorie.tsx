@@ -4,7 +4,7 @@ import {
   modificaCategoria,
   salvaOrdineCategorie,
 } from '@spese/firebase';
-import { spostaCategoria, type Categoria, type DatiCategoria } from '@spese/shared';
+import { iconaCategoria, spostaCategoria, type Categoria, type DatiCategoria } from '@spese/shared';
 import {
   Alert,
   Box,
@@ -83,13 +83,19 @@ export function Categorie({ famigliaId }: { famigliaId: string }) {
             <Box
               aria-hidden
               sx={{
-                width: 16,
-                height: 16,
+                width: 36,
+                height: 36,
                 flexShrink: 0,
+                display: 'grid',
+                placeItems: 'center',
+                fontSize: 20,
                 borderRadius: '50%',
-                bgcolor: categoria.colore,
+                // Colore tenue: l'emoji resta leggibile anche sulle tinte scure.
+                bgcolor: `${categoria.colore}40`,
               }}
-            />
+            >
+              {iconaCategoria(categoria)}
+            </Box>
             {/* Nome ed etichette vanno a capo tra loro, così i comandi restano allineati. */}
             <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               <Typography sx={{ color: categoria.attiva ? 'text.primary' : 'text.disabled' }}>
