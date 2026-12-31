@@ -30,3 +30,18 @@ const formatoData = new Intl.DateTimeFormat('it-IT', {
 export function formattaData(data: string): string {
   return formatoData.format(new Date(`${dataSchema.parse(data)}T00:00:00Z`));
 }
+
+/** `28/12/2026` (anche `28/1/2026`) -> `2026-12-28`; `null` se non è una data possibile. */
+export function leggiData(testo: string): string | null {
+  const trovata = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(testo.trim());
+  if (!trovata) return null;
+  const [, giorno = '', mese = '', anno = ''] = trovata;
+  const data = `${anno}-${mese.padStart(2, '0')}-${giorno.padStart(2, '0')}`;
+  return dataSchema.safeParse(data).success ? data : null;
+}
+
+/** Inserisce le barre mentre si scrive: la tastiera numerica di Android non le ha. */
+export function mascheraData(testo: string): string {
+  const cifre = testo.replace(/\D/g, '').slice(0, 8);
+  return [cifre.slice(0, 2), cifre.slice(2, 4), cifre.slice(4)].filter(Boolean).join('/');
+}

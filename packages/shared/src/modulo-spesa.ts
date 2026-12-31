@@ -1,10 +1,11 @@
-import { dataDiCalendario, dataSchema } from './date';
+import { dataDiCalendario, formattaData, leggiData } from './date';
 import { altroMembro, leggiImporto, ripartisciAMeta } from './denaro';
 import { partitaIvaValida } from './partita-iva';
 import { datiSpesaSchema, type DatiSpesa, type Fonte, type Origine } from './schemi';
 
 /** Ciò che l'utente vede e modifica nel modulo di una spesa. */
 export interface ValoriModuloSpesa {
+  /** Come la scrive l'utente: `GG/MM/AAAA`. */
   data: string;
   importo: string;
   descrizione: string;
@@ -27,7 +28,7 @@ export type EsitoModuloSpesa =
 
 export function moduloSpesaVuoto(persona: string, oggi = dataDiCalendario()): ValoriModuloSpesa {
   return {
-    data: oggi,
+    data: formattaData(oggi),
     importo: '',
     descrizione: '',
     categoriaId: '',
@@ -46,12 +47,13 @@ export function componiSpesa(
   origine: Origine,
 ): EsitoModuloSpesa {
   const errori: ErroriModuloSpesa = {};
-  const { data, categoriaId, fonte, pagatoDa } = valori;
+  const { categoriaId, fonte, pagatoDa } = valori;
   const descrizione = valori.descrizione.trim();
   const importoCent = leggiImporto(valori.importo);
+  const data = leggiData(valori.data);
 
   if (!importoCent) errori.importo = 'Scrivi un importo maggiore di zero, ad esempio 12,50';
-  if (!dataSchema.safeParse(data).success) errori.data = 'Scegli una data';
+  if (!data) errori.data = 'Scrivi la data come giorno/mese/anno, ad esempio 28/12/2026';
   if (!descrizione) errori.descrizione = 'Scrivi una descrizione';
   if (!categoriaId) errori.categoriaId = 'Scegli una categoria';
   if (!fonte) errori.fonte = 'Scegli con che cosa è stata pagata';

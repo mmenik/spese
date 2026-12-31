@@ -14,6 +14,7 @@ import {
 import {
   componiSpesa,
   iconaCategoria,
+  mascheraData,
   type Categoria,
   type DatiSpesa,
   type ErroriModuloSpesa,
@@ -100,9 +101,10 @@ export function ModuloSpesa(proprieta: Proprieta) {
           <IonInput
             label="Data"
             labelPlacement="stacked"
-            type="date"
+            inputmode="numeric"
+            placeholder="gg/mm/aaaa"
             value={valori.data}
-            onIonInput={(e) => imposta('data', e.detail.value ?? '')}
+            onIonInput={(e) => imposta('data', mascheraData(e.detail.value ?? ''))}
           />
         </IonItem>
         <Avviso testo={avvisi.data} />

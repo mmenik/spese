@@ -1,4 +1,9 @@
-import { importoPerModulo, moduloSpesaVuoto, type ValoriModuloSpesa } from '@spese/shared';
+import {
+  formattaData,
+  importoPerModulo,
+  moduloSpesaVuoto,
+  type ValoriModuloSpesa,
+} from '@spese/shared';
 import type { CampoEstratto, DatiEstratti } from './estrai-dati';
 
 /** Campo del modulo -> perché l'utente lo deve guardare. */
@@ -19,7 +24,7 @@ export function moduloDaScansione(
   const valori: ValoriModuloSpesa = {
     ...moduloSpesaVuoto(persona),
     importo: totaleCent ? importoPerModulo(totaleCent.valore) : '',
-    data: data?.valore ?? '',
+    data: data ? formattaData(data.valore) : '',
     descrizione: fornitore?.valore ?? '',
     fornitore: fornitore?.valore ?? '',
     partitaIva: partitaIva?.valore ?? '',

@@ -17,7 +17,7 @@ describe('moduloDaScansione', () => {
 
     expect(valori).toMatchObject({
       importo: '12,05',
-      data: '2026-12-28',
+      data: '28/12/2026',
       iva: '0,09',
       partitaIva: '12345678903',
       fornitore: 'Bottega di prova',

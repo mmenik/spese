@@ -80,6 +80,13 @@ describe('componiSpesa', () => {
     ]);
   });
 
+  it.each(['31/02/2026', '2026-12-28'])('rifiuta la data %s', (data) => {
+    expect(componi({ data })).toMatchObject({
+      valido: false,
+      errori: { data: expect.any(String) },
+    });
+  });
+
   it('rifiuta un importo pari a zero', () => {
     expect(componi({ importo: '0,00' })).toMatchObject({ valido: false });
   });
