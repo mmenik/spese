@@ -4,17 +4,18 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 ## 1. Stato (31-12-2026)
 
-- **Fasi 1 e 2** complete. **Fase 3**: codice completo e tutto committato (`7cbc861`). Manca la prova in modalità aereo sull'emulatore Android.
+- **Fasi 1, 2 e 3** complete: la sincronizzazione dopo la modalità aereo funziona, confermato da Mirko (31-12-2026).
+- **Fase 4** in corso. Fatto il **punto 1**, il parser (`packages/ocr/src/estrai-dati.ts`, funzione `estraiDati`), provato solo su testi inventati. Fatto il **punto 2**, `riconosciTesto` (Tesseract.js 7 e preparazione dell'immagine): provato in Chromium su un documento disegnato, senza richieste esterne, circa 1 secondo; **non provato su Android**. Prossimo: **punto 3**, fotocamera e galleria.
 - Aggiunti nell'app mobile l'**elenco delle spese degli ultimi 7 giorni** (sola lettura) e i **nomi dei componenti** al posto delle email, inseriti dalla web app.
 - **Icone delle categorie** (emoji, chieste da Mirko sull'esempio di Splitwise): campo `icona?` in schema e regole, scelta nella web app, mostrate nell'app mobile. Passano `typecheck`, `lint`, `test` (128), `test:rules` (157), `build` e `cap sync`; l'aspetto non è stato provato nel browser né sull'emulatore.
-- **Le regole con `icona` non sono pubblicate**: finché non lo sono, sul progetto reale il salvataggio di una categoria con icona (anche "Crea le categorie iniziali") viene rifiutato.
+- **Regole con `icona` pubblicate su `ng-spese`** (31-12-2026, con il sì di Mirko).
 - **Regole pubblicate su `ng-spese`** (31-12-2026, con il sì di Mirko): solo `firestore:rules`, con `--project ng-spese` (il progetto attivo di `.firebaserc` resta `demo-spese`).
 - Passano `typecheck`, `lint`, `test` (125), `test:rules` (153), `build` e `android:sync`: basta **Run** in Android Studio.
 - Provati nel browser sugli emulatori Firebase l'elenco settimanale (solo in linea) e i nomi (salvati dalla web app, letti dall'app mobile). **Sull'app Android niente di tutto questo è stato provato**, né il salvataggio offline.
 - **Login nativo riuscito sull'emulatore Android** (confermato da Mirko, prima del passaggio alle email). `google-services.json` al suo posto, non committato.
 - Le variabili locali puntano al **progetto reale**: per usare gli emulatori Firebase serve `VITE_USE_EMULATORS=true` davanti al comando.
 - **Errore "Missing or insufficient permissions"** all'accesso di Mirko: mai confermato risolto (non ha detto se web o Android).
-- `packages/ocr` è vuoto.
+- `packages/ocr` non è ancora usato dalle app: l'app mobile non lo ha tra le dipendenze e il codice non finisce nel bundle. I file di Tesseract sono già nell'APK.
 - La ricostruzione del devcontainer con le nuove impostazioni (Claude Code e Git) non è stata confermata da Mirko.
 
 ## 2. Decisioni prese
@@ -57,6 +58,11 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 - **L'app Android si prova con il progetto reale**: gli emulatori Firebase su `localhost` non sono raggiungibili dal dispositivo, nemmeno da quello virtuale.
 - **Pagina delle categorie anticipata** dalla fase 5; sta nella schermata principale web, senza router. "Crea le categorie iniziali" è attivo solo se il server conferma l'elenco vuoto.
 
+**Fase 4**
+
+- **Affidabilità dei campi**: `alta` o `bassa`. È `bassa` quando ci sono valori discordi, un'etichetta mancante, un importo sulla riga dopo, un'IVA oltre il 22% o una data di oltre un anno fa. Il fornitore è sempre `bassa`. Criteri scelti da Claude, da tarare con documenti veri.
+- **File di Tesseract**: li copia `scripts/copia-ocr.js` in `apps/mobile/public/ocr/` (ignorata da Git) prima di `dev` e `build`. Percorsi da passare: `/ocr/worker.min.js`, `/ocr/core`, `/ocr/lang`. Lingua decompressa (`gzip: false`) per non dipendere da come Android tratta i `.gz`.
+
 **Generali**
 
 - **Si lavora su `main`**, senza branch né PR. I commit li fa Mirko, con un messaggio proposto nel suo formato (`<feat>: ...`, `<doc>: ...`).
@@ -78,7 +84,7 @@ Passaggio di consegne tra sessioni. Regole e progetto stanno in `CLAUDE.md`; qui
 
 1. ~~Pubblicare le regole su `ng-spese`~~: fatto il 31-12-2026, vedi sezione 1.
 2. **Famiglia e categorie reali** (Mirko): `npm run dev:web`; creare la famiglia, o aprirla con "Modifica" per aggiungere i nomi, poi "Crea le categorie iniziali" se mancano. Se compare l'errore di permessi, farsi dire dove (web o Android) e in che punto.
-3. **Chiusura fase 3**: Mirko reinstalla l'app con **Run**, salva una spesa in modalità aereo sull'emulatore Android (deve risultare "Da sincronizzare", anche nell'elenco), chiude e riapre l'app, riattiva la rete. Se si sincronizza, fermarsi per la revisione; poi fase 4 (scansione), partendo da un piano breve.
+3. **Fase 4**, un punto alla volta: (1) parser, fatto; (2) Tesseract.js, fatto; (3) fotocamera e galleria con `@capacitor/camera`; (4) riepilogo con `ModuloSpesa` precompilato e campi incerti evidenziati; (5) salvataggio dei soli dati ed eliminazione della foto. Da ricordare: `ModuloSpesa` e `componiSpesa` non gestiscono ancora `fornitore`, `partitaIva` e `ivaCent`.
 4. **Cache dopo l'uscita**: i dati restano sul dispositivo. Svuotarla farebbe perdere le scritture non sincronizzate; da decidere con Mirko.
 5. **Bundle mobile** grande: solo un avviso, code splitting se serve.
 6. **Hosting**: sezione minima in `firebase.json`, da rifinire in fase 5.

@@ -3,6 +3,7 @@ dist/
 coverage/
 package-lock.json
 apps/mobile/android/
+apps/mobile/public/
 
 # Formattati a mano
 *.md

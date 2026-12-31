@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node ../../scripts/copia-ocr.js",
+    "prebuild": "node ../../scripts/copia-ocr.js",
     "dev": "vite --host --port 4173 --strictPort",
     "build": "vite build",
     "preview": "vite preview --host --port 4175 --strictPort"
@@ -23,6 +25,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.1",
+    "@tesseract.js-data/ita": "^1.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.4.0"
